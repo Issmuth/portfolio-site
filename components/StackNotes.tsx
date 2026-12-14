@@ -9,60 +9,196 @@ const PAPERS = ["#F7E37A", "#F6B3C4", "#A9D8EA", "#C3E59A", "#F9BE78"];
 const INKS = ["#1E2A5A", "#1C1B19", "#1E2A5A", "#1C1B19", "#3A2A6A"];
 const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2, -1];
 
-// The note is cut once, along a line hidden under the tape. Above it the paper is stuck down;
-// below it the whole sheet folds out toward the viewer in one stiff piece, the way paper does.
-type Leaf = { lift: number; gust: number; lean: number; side: number };
+const MARKER_FILTER =
+  '<filter id="marker"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="3.2" /></filter>';
+
+/*
+  How a note moves.
+  The top edge is pinned under the tape (u = 0) and the bottom edge is free (u = 1).
+  The sheet's displacement out of the wall is
+    d(u, t) = u^1.75 * [ lift(t) + flutter(t) * ( sin(wt - ku) + 0.35 sin(2.1wt - 2.1ku + 1.3) ) ]
+  so ripples start at the tape and travel to the tip, with a second, faster harmonic on top.
+  lift(t) and the sideways lean are underdamped springs kicked by each gust, so they overshoot a
+  little and die away fast; flutter(t) decays on its own. The tilt of each part of the sheet follows
+  the slope of the wave at that point.
+  A moving note is drawn on a canvas as thin rows of one picture of the note, so it stays one sheet.
+*/
+const PIN = 6;          // px under the tape that never move
+const ROWS = 44;        // rows the sheet is drawn in
+const FLUTTER_HZ = 5.5; // primary flutter
+const HARMONIC = 2.1;   // secondary flutter, as a multiple of the primary
+const WAVE_K = 2 * Math.PI * 0.85; // phase delay along the sheet (radians per sheet length)
+const SPRING_HZ = 3.4;
+const ZETA = 0.38;      // underdamped: a brief, light overshoot
+const VIEW = 520;       // viewer distance for perspective, px
+const MARGIN = 28;      // room around the note on the canvas
+
+type Leaf = { lift: number; vLift: number; side: number; vSide: number; flutter: number; phase: number };
+type Paint = { tex: HTMLCanvasElement; w: number; h: number; dpr: number };
 
 function Face({ tool }: { tool: string }) {
   return (
     <>
-      <svg className="note-mark" viewBox="0 0 80 70"><g filter="url(#marker)">{scribbles[tool]}</g></svg>
+      <span className="note-mark"><svg viewBox="0 0 80 70"><g filter="url(#marker)">{scribbles[tool]}</g></svg></span>
       <span className="note-name hand">{tool}</span>
     </>
   );
 }
 
+// Take one picture of the resting note (paper, drawing and handwriting) to bend while it moves.
+async function paintNote(li: HTMLLIElement, paper: string, ink: string): Promise<Paint | null> {
+  const w = li.offsetWidth, h = li.offsetHeight;
+  const face = li.querySelector<HTMLElement>(".note-flat .strip-face");
+  const markBox = face?.querySelector<HTMLElement>(".note-mark");
+  const svg = markBox?.querySelector("svg");
+  const name = face?.querySelector<HTMLElement>(".note-name");
+  if (!w || !h || !face || !markBox || !svg || !name) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const tex = document.createElement("canvas");
+  tex.width = Math.round(w * dpr); tex.height = Math.round(h * dpr);
+  const c = tex.getContext("2d");
+  if (!c) return null;
+  c.scale(dpr, dpr);
+
+  c.beginPath();
+  c.roundRect(0, 0, w, h, [1, 1, 2, { x: 14, y: 6 }]);
+  c.fillStyle = paper; c.fill();
+  const g = c.createLinearGradient(0, 0, 0, h * 0.16);
+  g.addColorStop(0, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = g; c.fill();
+  c.fillStyle = "rgba(0,0,0,.06)"; c.fillRect(14, h - 1, w - 16, 1);
+
+  const mw = markBox.offsetWidth, mh = markBox.offsetHeight;
+  const src = `<svg xmlns="http://www.w3.org/2000/svg" width="${mw}" height="${mh}" viewBox="0 0 80 70" style="color:${ink}" overflow="visible"><defs>${MARKER_FILTER}</defs>${svg.innerHTML}</svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src);
+  try { await img.decode(); c.drawImage(img, markBox.offsetLeft, markBox.offsetTop, mw, mh); } catch { /* the drawing is optional */ }
+
+  c.save();
+  c.translate(name.offsetLeft + name.offsetWidth / 2, name.offsetTop + name.offsetHeight / 2);
+  c.rotate((-2 * Math.PI) / 180);
+  c.font = `700 ${getComputedStyle(name).fontSize} Caveat, cursive`;
+  c.fillStyle = ink; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(name.textContent ?? "", 0, 1);
+  c.restore();
+  return { tex, w, h, dpr };
+}
+
 export function StackNotes() {
   const box = useRef<HTMLUListElement>(null);
   const notes = useRef<(HTMLLIElement | null)[]>([]);
+  const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const reduce = useReducedMotion();
 
   useEffect(() => {
     if (reduce) return;
-    const leaves: Leaf[] = tools.map(() => ({ lift: 0, gust: 0, lean: 0, side: 0 }));
-    let flaps: (HTMLElement | null)[] = [];
+    const leaves: Leaf[] = tools.map((_, i) => ({ lift: 0, vLift: 0, side: 0, vSide: 0, flutter: 0, phase: i * 1.7 }));
+    let paints: (Paint | null)[] = tools.map(() => null);
+    let alive = true;
     let last: { x: number; y: number; t: number } | null = null;
-    let raf = 0;
-    let running = false;
+    let raf = 0, running = false, prevT = 0;
+    const K = (2 * Math.PI * SPRING_HZ) ** 2;
+    const C = 2 * ZETA * Math.sqrt(K);
 
-    const measure = () => {
-      flaps = notes.current.map((el) => el?.querySelector<HTMLElement>(".flap-paper") ?? null);
+    const repaint = async () => {
+      await document.fonts.ready;
+      const next = await Promise.all(notes.current.map((li, i) => (li ? paintNote(li, PAPERS[i % PAPERS.length], INKS[i % INKS.length]) : null)));
+      if (!alive) return;
+      paints = next;
+      canvases.current.forEach((cv, i) => {
+        const p = paints[i];
+        if (!cv || !p) return;
+        cv.width = Math.round((p.w + MARGIN * 2) * p.dpr);
+        cv.height = Math.round((p.h + MARGIN * 2) * p.dpr);
+        cv.style.width = `${p.w + MARGIN * 2}px`;
+        cv.style.height = `${p.h + MARGIN * 2}px`;
+      });
+    };
+    repaint();
+    const ro = new ResizeObserver(() => { repaint(); });
+    if (box.current) ro.observe(box.current);
+
+    const draw = (i: number, t: number) => {
+      const p = paints[i], cv = canvases.current[i], l = leaves[i];
+      if (!p || !cv) return;
+      const c = cv.getContext("2d");
+      if (!c) return;
+      const { w, h, dpr, tex } = p;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+
+      const L = h - PIN;                // free length of the sheet
+      const lift = Math.max(0, l.lift); // the wall stops it going backwards
+      const wt = 2 * Math.PI * FLUTTER_HZ * t + l.phase;
+      const disp = (u: number) => {
+        const fall = Math.pow(u, 1.75);
+        const wave = Math.sin(wt - WAVE_K * u) + 0.35 * Math.sin(HARMONIC * wt - HARMONIC * WAVE_K * u + 1.3);
+        return Math.max(0, fall * (lift * 0.42 * L + l.flutter * 0.07 * L * wave));
+      };
+      const sway = (u: number) => {
+        const fall = Math.pow(u, 1.75);
+        return fall * (l.side * 0.12 * w + l.flutter * Math.sign(l.side || 1) * 0.012 * w * Math.cos(wt - WAVE_K * u));
+      };
+
+      // Walk down the sheet keeping its length: each row's angle comes from the wave's slope there.
+      const ox = MARGIN + w / 2, oy = MARGIN; // perspective centre: top middle of the note
+      const pts: { x: number; y: number; z: number; slope: number; tilt: number }[] = [];
+      let y = PIN, z = 0, prevD = 0, prevS = 0;
+      pts.push({ x: 0, y: 0, z: 0, slope: 0, tilt: 0 });
+      pts.push({ x: 0, y: PIN, z: 0, slope: 0, tilt: 0 });
+      for (let r = 1; r <= ROWS; r++) {
+        const u = r / ROWS, ds = L / ROWS;
+        const d = disp(u), s = sway(u);
+        const theta = Math.atan2(d - prevD, ds);
+        y += ds * Math.cos(theta);
+        z += ds * Math.sin(theta);
+        pts.push({ x: s, y, z, slope: theta, tilt: Math.atan2(s - prevS, ds) * 0.7 });
+        prevD = d; prevS = s;
+      }
+      const proj = (q: { x: number; y: number; z: number }) => {
+        const f = VIEW / (VIEW - q.z);
+        return { x: ox + q.x * f, y: oy + q.y * f, f };
+      };
+
+      for (let r = 0; r < pts.length - 1; r++) {
+        const a = pts[r], b = pts[r + 1];
+        const sy = r === 0 ? 0 : PIN + ((r - 1) / ROWS) * L;
+        const sh = r === 0 ? PIN : L / ROWS;
+        const pa = proj(a), pb = proj(b);
+        const rowH = Math.max(0.01, pb.y - pa.y);
+        const f = (pa.f + pb.f) / 2;
+        c.setTransform(dpr, 0, 0, dpr, pa.x * dpr, pa.y * dpr);
+        c.rotate(b.tilt);
+        // draw a little past the row's own height; the next row paints over it, so no gap can open
+        c.drawImage(tex, 0, sy * dpr, w * dpr, Math.min(sh + 1.5, h - sy) * dpr, (-w * f) / 2, 0, w * f, rowH + 1.5 * (rowH / sh));
+        // light from above: a part of the sheet turned up catches it, a part turned down goes darker
+        const shade = Math.sin(b.slope);
+        if (Math.abs(shade) > 0.01) {
+          c.globalCompositeOperation = "source-atop";
+          c.fillStyle = shade > 0 ? `rgba(255,255,255,${(shade * 0.3).toFixed(3)})` : `rgba(0,0,0,${(-shade * 0.22).toFixed(3)})`;
+          c.fillRect((-w * f) / 2, 0, w * f, rowH + 0.5);
+          c.globalCompositeOperation = "source-over";
+        }
+      }
+      notes.current[i]?.style.setProperty("--curl", Math.min(1, lift + l.flutter * 0.25).toFixed(3));
     };
 
-    const pose = (i: number) => {
-      const l = leaves[i];
-      const el = flaps[i];
-      if (!el) return;
-      el.style.transform = `rotateX(${l.lift.toFixed(2)}deg) skewX(${l.lean.toFixed(2)}deg)`;
-      el.style.setProperty("--light", (Math.sin((l.lift * Math.PI) / 180) * 0.22).toFixed(3));
-      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 42) / 42).toFixed(3));
-    };
-
-    const step = () => {
+    const step = (now: number) => {
+      const dt = Math.min(0.04, Math.max(0.001, (now - (prevT || now)) / 1000 || 0.016));
+      prevT = now;
+      const t = now / 1000;
       let busy = false;
       leaves.forEach((l, i) => {
-        // The draft (gust) dies away quickly. The sheet follows it up fast, then eases back
-        // against a little air resistance and settles flat, with no spring and no bounce.
-        l.gust *= 0.78; l.side *= 0.78;
-        l.lift += (l.gust - l.lift) * (l.gust > l.lift ? 0.55 : 0.2);
-        l.lean += (l.side - l.lean) * (Math.abs(l.side) > Math.abs(l.lean) ? 0.5 : 0.2);
-        const still = l.lift < 0.02 && l.gust < 0.02 && Math.abs(l.lean) < 0.02;
-        if (still) { l.lift = 0; l.lean = 0; l.gust = 0; l.side = 0; } else busy = true;
-        pose(i);
-        // at rest the note is drawn as one whole sheet; the cut pieces only show while it moves
-        notes.current[i]?.classList.toggle("moving", !still);
+        // underdamped springs back to rest
+        l.vLift += (-K * l.lift - C * l.vLift) * dt; l.lift += l.vLift * dt;
+        l.vSide += (-K * l.side - C * l.vSide) * dt; l.side += l.vSide * dt;
+        l.flutter *= Math.exp(-4.2 * dt);
+        const still = Math.abs(l.lift) < 0.002 && Math.abs(l.vLift) < 0.02 && Math.abs(l.side) < 0.002 && Math.abs(l.vSide) < 0.02 && l.flutter < 0.01;
+        if (still) Object.assign(l, { lift: 0, vLift: 0, side: 0, vSide: 0, flutter: 0 });
+        else { busy = true; draw(i, t); }
+        notes.current[i]?.classList.toggle("moving", !still && !!paints[i]);
       });
-      if (busy) raf = requestAnimationFrame(step); else running = false;
+      if (busy) raf = requestAnimationFrame(step); else { running = false; prevT = 0; }
     };
 
     const onMove = (e: PointerEvent) => {
@@ -79,7 +215,7 @@ export function StackNotes() {
       if (e.clientY < area.top - 90 || e.clientY > area.bottom + 90 || e.clientX < area.left - 90 || e.clientX > area.right + 90) return;
       let hit = false;
       notes.current.forEach((el, i) => {
-        if (!el) return;
+        if (!el || !paints[i]) return;
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height * 0.8; // the loose end catches the draft
@@ -87,26 +223,22 @@ export function StackNotes() {
         const reach = r.width * 1.15;
         if (d > reach) return;
         const push = (1 - d / reach) * speed;
-        leaves[i].gust = Math.min(42, leaves[i].gust + push * 22);
-        // the loose end is blown the way the air moves: away from where the draft comes from
-        leaves[i].side = Math.max(-6, Math.min(6, leaves[i].side + push * 4 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001))));
+        const l = leaves[i];
+        l.vLift = Math.min(9, l.vLift + push * 4);
+        l.vSide = Math.max(-6, Math.min(6, l.vSide + push * 3 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001))));
+        l.flutter = Math.min(1, l.flutter + push * 0.3);
         hit = true;
       });
-      if (hit && !running) { measure(); running = true; raf = requestAnimationFrame(step); }
+      if (hit && !running) { running = true; raf = requestAnimationFrame(step); }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+    return () => { alive = false; ro.disconnect(); window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
   }, [reduce]);
 
   return (
     <div className="stack">
-      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
-        <filter id="marker">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="3.2" />
-        </filter>
-      </svg>
+      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }} dangerouslySetInnerHTML={{ __html: MARKER_FILTER }} />
       <h3 className="stack-title hand">Things I build with</h3>
       <ul className="notes" ref={box} aria-label="Tools I use">
         {tools.map((t, i) => (
@@ -121,10 +253,7 @@ export function StackNotes() {
               <span className="note-flat">
                 <span className="strip-face"><Face tool={t} /></span>
               </span>
-              <span className="stuck-paper" />
-              <span className="flap-paper">
-                <span className="strip-face"><Face tool={t} /></span>
-              </span>
+              <canvas className="note-canvas" ref={(el) => { canvases.current[i] = el; }} />
             </span>
           </li>
         ))}
