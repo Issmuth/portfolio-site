@@ -12,11 +12,11 @@ const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2, -1];
 // The sheet is cut into horizontal strips. The first strip sits under the tape and never moves.
 // Each strip below bends a little further from the one above, so the paper curls toward the
 // viewer from the tape down instead of swinging on a hinge.
-const BANDS = [0, 0.34, 0.56, 0.74, 0.88, 1];
+const BANDS = [0, 0.1, 0.3, 0.54, 0.77, 1]; // the first strip is just the part under the tape
 // Paper is stiff: nearly all the bend happens just below the tape and the rest of the sheet stays almost flat.
-const BEND = [0, 0.62, 0.86, 0.96, 1]; // share of the full lift each strip has reached
+const BEND = [0, 0.66, 0.88, 0.97, 1]; // share of the full lift each strip has reached
 
-type Leaf = { lift: number; vLift: number; lean: number; vLean: number };
+type Leaf = { lift: number; gust: number; lean: number; side: number };
 
 function Face({ tool }: { tool: string }) {
   return (
@@ -34,7 +34,7 @@ export function StackNotes() {
 
   useEffect(() => {
     if (reduce) return;
-    const leaves: Leaf[] = tools.map(() => ({ lift: 0, vLift: 0, lean: 0, vLean: 0 }));
+    const leaves: Leaf[] = tools.map(() => ({ lift: 0, gust: 0, lean: 0, side: 0 }));
     let strips: HTMLElement[][] = [];
     let heights: number[] = [];
     let last: { x: number; y: number; t: number } | null = null;
@@ -65,19 +65,19 @@ export function StackNotes() {
         z += h * Math.sin(a);
         x += h * Math.cos(a) * Math.tan((lean * Math.PI) / 180);
       }
-      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 48) / 48).toFixed(3));
+      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 42) / 42).toFixed(3));
     };
 
     const step = () => {
       let busy = false;
       leaves.forEach((l, i) => {
-        // a light, springy sheet: quick to lift, quick to slap back, barely any wobble
-        l.vLift += -l.lift * 0.24; l.vLift *= 0.7; l.lift += l.vLift;
-        if (l.lift < 0) { l.lift *= -0.15; l.vLift *= -0.15; } // the wall stops it going backwards
-        if (l.lift > 48) { l.lift = 48; l.vLift *= -0.1; }
-        l.vLean += -l.lean * 0.2; l.vLean *= 0.72; l.lean += l.vLean;
-        l.lean = Math.max(-6, Math.min(6, l.lean));
-        if (Math.abs(l.lift) > 0.03 || Math.abs(l.vLift) > 0.03 || Math.abs(l.lean) > 0.03 || Math.abs(l.vLean) > 0.03) busy = true;
+        // The draft (gust) dies away quickly. The sheet follows it up fast, then eases back
+        // against a little air resistance and settles flat, with no spring and no bounce.
+        l.gust *= 0.78; l.side *= 0.78;
+        l.lift += (l.gust - l.lift) * (l.gust > l.lift ? 0.55 : 0.2);
+        l.lean += (l.side - l.lean) * (Math.abs(l.side) > Math.abs(l.lean) ? 0.5 : 0.2);
+        if (l.lift < 0.02 && l.gust < 0.02 && Math.abs(l.lean) < 0.02) { l.lift = 0; l.lean = 0; l.gust = 0; l.side = 0; }
+        else busy = true;
         pose(i);
       });
       if (busy) raf = requestAnimationFrame(step); else running = false;
@@ -105,9 +105,9 @@ export function StackNotes() {
         const reach = r.width * 1.15;
         if (d > reach) return;
         const push = (1 - d / reach) * speed;
-        leaves[i].vLift += push * 7;
+        leaves[i].gust = Math.min(42, leaves[i].gust + push * 22);
         // the loose end is blown the way the air moves: away from where the draft comes from
-        leaves[i].vLean += push * 2.2 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001));
+        leaves[i].side = Math.max(-6, Math.min(6, leaves[i].side + push * 4 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001))));
         hit = true;
       });
       if (hit && !running) { measure(); running = true; raf = requestAnimationFrame(step); }
