@@ -29,7 +29,8 @@ const FLUTTER_HZ = 5.5; // primary flutter
 const HARMONIC = 2.1;   // secondary flutter, as a multiple of the primary
 const WAVE_K = 2 * Math.PI * 0.85; // phase delay along the sheet (radians per sheet length)
 const SPRING_HZ = 2.4; // slow enough that the sheet is carried up, not just tapped
-const ZETA = 0.42;      // underdamped: a brief, light overshoot
+const ZETA = 0.42;      // on the way up: underdamped, so a gust carries it a touch past where it would stop
+const ZETA_DOWN = 1.8;  // on the way down: the air under the sheet holds it back, so it drifts down like a feather
 const VIEW = 380;       // viewer distance for perspective, px
 const MARGIN = 40;      // room around the note on the canvas
 
@@ -99,6 +100,7 @@ export function StackNotes() {
     let raf = 0, running = false, prevT = 0;
     const K = (2 * Math.PI * SPRING_HZ) ** 2;
     const C = 2 * ZETA * Math.sqrt(K);
+    const C_DOWN = 2 * ZETA_DOWN * Math.sqrt(K);
 
     const repaint = async () => {
       await document.fonts.ready;
@@ -194,10 +196,13 @@ export function StackNotes() {
       let busy = false;
       leaves.forEach((l, i) => {
         // underdamped springs back to rest
-        l.vLift += (-K * l.lift - C * l.vLift) * dt; l.lift += l.vLift * dt;
+        // rising, the paper is pushed up quickly; falling, air drag dominates and it floats back down
+        l.vLift += (-K * l.lift - (l.vLift > 0 ? C : C_DOWN) * l.vLift) * dt; l.lift += l.vLift * dt;
+        if (l.lift < 0) { l.lift = 0; l.vLift = 0; } // it comes to rest against the wall without a tap
         if (l.lift > 1) { l.lift = 1; l.vLift = Math.min(0, l.vLift); }
-        l.vSide += (-K * l.side - C * l.vSide) * dt; l.side += l.vSide * dt;
-        l.flutter *= Math.exp(-4.2 * dt);
+        const returning = l.side * l.vSide < 0; // swinging back toward centre
+        l.vSide += (-K * l.side - (returning ? C_DOWN : C) * l.vSide) * dt; l.side += l.vSide * dt;
+        l.flutter *= Math.exp(-(l.vLift < 0 ? 2.6 : 4.2) * dt); // keeps a soft ripple as it drifts down
         const still = Math.abs(l.lift) < 0.002 && Math.abs(l.vLift) < 0.02 && Math.abs(l.side) < 0.002 && Math.abs(l.vSide) < 0.02 && l.flutter < 0.01;
         if (still) Object.assign(l, { lift: 0, vLift: 0, side: 0, vSide: 0, flutter: 0 });
         else { busy = true; draw(i, t); }
