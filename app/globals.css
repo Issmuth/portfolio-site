@@ -194,7 +194,7 @@ button { font: inherit; }
 .note-sheet { position: absolute; inset: 0; z-index: 1; }
 .note-flat { position: absolute; inset: 0; }
 /* while a note moves it is drawn on this canvas, which reaches past the note to leave room for the paper to lift */
-.note-canvas { position: absolute; left: -28px; top: -28px; visibility: hidden; pointer-events: none; }
+.note-canvas { position: absolute; left: -40px; top: -40px; visibility: hidden; pointer-events: none; }
 .note.moving .note-canvas { visibility: visible; }
 .note.moving .note-flat { visibility: hidden; }
 .strip-face { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px 12px;

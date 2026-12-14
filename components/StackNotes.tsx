@@ -28,10 +28,10 @@ const ROWS = 44;        // rows the sheet is drawn in
 const FLUTTER_HZ = 5.5; // primary flutter
 const HARMONIC = 2.1;   // secondary flutter, as a multiple of the primary
 const WAVE_K = 2 * Math.PI * 0.85; // phase delay along the sheet (radians per sheet length)
-const SPRING_HZ = 3.4;
-const ZETA = 0.38;      // underdamped: a brief, light overshoot
-const VIEW = 520;       // viewer distance for perspective, px
-const MARGIN = 28;      // room around the note on the canvas
+const SPRING_HZ = 2.4; // slow enough that the sheet is carried up, not just tapped
+const ZETA = 0.42;      // underdamped: a brief, light overshoot
+const VIEW = 380;       // viewer distance for perspective, px
+const MARGIN = 40;      // room around the note on the canvas
 
 type Leaf = { lift: number; vLift: number; side: number; vSide: number; flutter: number; phase: number };
 type Paint = { tex: HTMLCanvasElement; w: number; h: number; dpr: number };
@@ -133,7 +133,9 @@ export function StackNotes() {
       const disp = (u: number) => {
         const fall = Math.pow(u, 1.75);
         const wave = Math.sin(wt - WAVE_K * u) + 0.35 * Math.sin(HARMONIC * wt - HARMONIC * WAVE_K * u + 1.3);
-        return Math.max(0, fall * (lift * 0.42 * L + l.flutter * 0.07 * L * wave));
+        // the lift bends the whole free sheet out from the tape, so its bottom edge rises visibly;
+        // the flutter ripples on top of that, strongest toward the tip
+        return Math.max(0, lift * 0.95 * L * Math.pow(u, 1.3) + l.flutter * 0.07 * L * fall * wave);
       };
       const sway = (u: number) => {
         const fall = Math.pow(u, 1.75);
@@ -141,7 +143,9 @@ export function StackNotes() {
       };
 
       // Walk down the sheet keeping its length: each row's angle comes from the wave's slope there.
-      const ox = MARGIN + w / 2, oy = MARGIN; // perspective centre: top middle of the note
+      // Eye level is just below the note, so a part of the sheet that comes out toward the viewer
+      // also rises on screen: the lifted bottom edge visibly goes up.
+      const ox = MARGIN + w / 2, eyeY = h * 1.15;
       const pts: { x: number; y: number; z: number; slope: number; tilt: number }[] = [];
       let y = PIN, z = 0, prevD = 0, prevS = 0;
       pts.push({ x: 0, y: 0, z: 0, slope: 0, tilt: 0 });
@@ -157,7 +161,7 @@ export function StackNotes() {
       }
       const proj = (q: { x: number; y: number; z: number }) => {
         const f = VIEW / (VIEW - q.z);
-        return { x: ox + q.x * f, y: oy + q.y * f, f };
+        return { x: ox + q.x * f, y: MARGIN + eyeY + (q.y - eyeY) * f, f };
       };
 
       for (let r = 0; r < pts.length - 1; r++) {
@@ -191,6 +195,7 @@ export function StackNotes() {
       leaves.forEach((l, i) => {
         // underdamped springs back to rest
         l.vLift += (-K * l.lift - C * l.vLift) * dt; l.lift += l.vLift * dt;
+        if (l.lift > 1) { l.lift = 1; l.vLift = Math.min(0, l.vLift); }
         l.vSide += (-K * l.side - C * l.vSide) * dt; l.side += l.vSide * dt;
         l.flutter *= Math.exp(-4.2 * dt);
         const still = Math.abs(l.lift) < 0.002 && Math.abs(l.vLift) < 0.02 && Math.abs(l.side) < 0.002 && Math.abs(l.vSide) < 0.02 && l.flutter < 0.01;
@@ -224,7 +229,7 @@ export function StackNotes() {
         if (d > reach) return;
         const push = (1 - d / reach) * speed;
         const l = leaves[i];
-        l.vLift = Math.min(9, l.vLift + push * 4);
+        l.vLift = Math.min(14, l.vLift + push * 9);
         l.vSide = Math.max(-6, Math.min(6, l.vSide + push * 3 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001))));
         l.flutter = Math.min(1, l.flutter + push * 0.3);
         hit = true;
