@@ -28,6 +28,17 @@ export function Monitor() {
   const crtRef = useRef<HTMLDivElement>(null);
   const noiseRef = useRef<HTMLCanvasElement>(null);
   const autoOn = useRef(false);
+  const textRef = useRef<HTMLAnchorElement>(null);
+  const [more, setMore] = useState(false);
+  // Is there more text below the bottom of the screen?
+  const measure = useCallback(() => {
+    const el = textRef.current;
+    setMore(!!el && el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+  }, []);
+  const scrollScreen = useCallback((dy: number) => {
+    const el = textRef.current;
+    if (el) el.scrollTop += dy;
+  }, []);
   const [spent, setSpent] = useState(false); // it has been on at least once, so switching off may animate
 
   const p = channels[ch];
@@ -68,6 +79,19 @@ export function Monitor() {
     }, 32);
     return () => window.clearInterval(id);
   }, [ch, on, tuning, warming, cmd, reduce]);
+
+  useEffect(() => {
+    const el = textRef.current;
+    if (el && typed === 0) el.scrollTop = 0;
+    measure();
+  }, [ch, typed, measure]);
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure, on, tuning, warming]);
 
   // Snow between channels.
   useEffect(() => {
@@ -131,18 +155,19 @@ export function Monitor() {
                       <iframe className="screen-frame" src={p.demo} title={`${p.name} live demo`} loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />
                     )}
                     {!live && (
-                      <a className="screen-text courier" href={link} target="_blank" rel="noopener noreferrer" tabIndex={on ? 0 : -1} aria-label={`Open ${p.name}`}>
-                        <span className="osd">CH {String(ch + 1).padStart(2, "0")}<span className="osd-of"> / {String(channels.length).padStart(2, "0")}</span></span>
+                      <a className="screen-text courier" ref={textRef} onScroll={measure} href={link} target="_blank" rel="noopener noreferrer" tabIndex={on ? 0 : -1} aria-label={`Open ${p.name}`}>
                         <span className="cmd">{cmd.slice(0, typed)}<span className={`caret${typed >= cmd.length ? " blink" : ""}`} /></span>
                         <span className={`reveal${typed >= cmd.length ? " shown" : ""}`}>
                           <span className="tv-name cond">{p.name}</span>
                           <span className="tv-kind">{p.kind.toUpperCase()}{p.stamp ? <span className="tv-award"> ★ {p.stamp.toUpperCase()}</span> : null}</span>
                           <span className="tv-what">{p.what}</span>
                           <span className="tv-stack">[ {p.stack.toUpperCase()} ]</span>
-                          <span className="tv-hint">&gt; Click the screen or press OPEN</span>
+                          <span className="tv-hint">&gt; Roll sideways for the next one, or press OPEN</span>
                         </span>
                       </a>
                     )}
+                    {!live && <span className="osd courier" aria-hidden="true">CH {String(ch + 1).padStart(2, "0")}<span className="osd-of"> / {String(channels.length).padStart(2, "0")}</span></span>}
+                    {!live && more && <span className="more courier" aria-hidden="true">▼ Roll down for more</span>}
                   </div>
                   <canvas className={`snow${tuning || warming ? " show" : ""}`} ref={noiseRef} width={160} height={120} aria-hidden="true" />
                   <span className="scan" aria-hidden="true" />
@@ -162,7 +187,7 @@ export function Monitor() {
           <div className="crt-neck" aria-hidden="true" />
           <div className="crt-base" aria-hidden="true" />
         </div>
-        <Trackball onStep={tune} link={link} name={p.name} />
+        <Trackball onStep={tune} onScroll={scrollScreen} link={link} name={p.name} />
       </div>
     </section>
   );
@@ -202,12 +227,14 @@ const mul = (a: Mat, b: Mat): Mat => [
 const TBW = 170, TBH = 156, BR = 58, BCX = TBW / 2, BCY = 72;
 const RIM = { cx: BCX, cy: BCY + 6, rx: BR + 7, ry: 38 };
 
-function Trackball({ onStep, link, name }: { onStep: (dir: number) => void; link: string; name: string }) {
+function Trackball({ onStep, onScroll, link, name }: { onStep: (dir: number) => void; onScroll: (dy: number) => void; link: string; name: string }) {
   const { play } = useSound();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const st = useRef({ m: [1, 0, 0, 0, 1, 0, 0, 0, 1] as Mat, acc: 0, vx: 0, vy: 0, dragging: false, lx: 0, ly: 0, lt: 0, raf: 0 });
   const stepRef = useRef(onStep);
   useEffect(() => { stepRef.current = onStep; }, [onStep]);
+  const scrollRef = useRef(onScroll);
+  useEffect(() => { scrollRef.current = onScroll; }, [onScroll]);
 
   const paint = useCallback(() => {
     const cv = canvasRef.current;
@@ -287,7 +314,8 @@ function Trackball({ onStep, link, name }: { onStep: (dir: number) => void; link
     const rx: Mat = [1, 0, 0, 0, cb, sb, 0, -sb, cb];
     s.m = mul(rx, mul(ry, s.m));
     paint();
-    s.acc += dx + dy;
+    s.acc += dx;
+    if (dy) scrollRef.current(dy * 1.4);
     while (s.acc >= STEP) { s.acc -= STEP; stepRef.current(1); }
     while (s.acc <= -STEP) { s.acc += STEP; stepRef.current(-1); }
   }, [paint]);
@@ -333,28 +361,31 @@ function Trackball({ onStep, link, name }: { onStep: (dir: number) => void; link
     if (Math.hypot(s.vx, s.vy) > 15) coast();
   };
   const key = (e: RKeyboardEvent<HTMLCanvasElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); st.current.acc = 0; roll(STEP, 0); }
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); st.current.acc = 0; roll(-STEP, 0); }
+    if (e.key === "ArrowRight") { e.preventDefault(); st.current.acc = 0; roll(STEP, 0); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); st.current.acc = 0; roll(-STEP, 0); }
+    if (e.key === "ArrowDown") { e.preventDefault(); roll(0, 30); }
+    if (e.key === "ArrowUp") { e.preventDefault(); roll(0, -30); }
   };
 
   return (
     <div className="trackball">
       <span className="tb-desk-shadow" aria-hidden="true" />
-      <span className="tb-shell" aria-hidden="true" />
-      <span className="tb-top" aria-hidden="true" />
+      <span className="tb-wall" aria-hidden="true"><span className="tb-brand cond">Issmuth</span><span className="tb-led" /></span>
+      <div className="tb-deck">
       <a className="tb-btn left" href={link} target="_blank" rel="noopener noreferrer" onPointerDown={() => play("key")} aria-label={`Open ${name}`}>
         <span className="tb-btn-face"><span className="tb-engrave plex">Open</span></span>
       </a>
       <button type="button" className="tb-btn right" onPointerDown={() => play("key")} onClick={() => onStep(1)} aria-label="Next channel">
         <span className="tb-btn-face"><span className="tb-engrave plex">Next</span></span>
       </button>
+      </div>
       <canvas
         ref={canvasRef}
         className="tb-ball"
         style={{ width: TBW, height: TBH }}
         role="slider"
         tabIndex={0}
-        aria-label="Trackball. Use the arrow keys to change channel"
+        aria-label="Trackball. Left and right change channel, up and down scroll the screen"
         aria-valuemin={1}
         aria-valuemax={channels.length}
         aria-valuenow={1 + channels.findIndex((c) => c.name === name)}
@@ -365,7 +396,6 @@ function Trackball({ onStep, link, name }: { onStep: (dir: number) => void; link
         onPointerCancel={up}
         onKeyDown={key}
       />
-      <span className="tb-brand cond" aria-hidden="true">Issmuth</span>
     </div>
   );
 }

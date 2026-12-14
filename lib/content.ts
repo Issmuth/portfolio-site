@@ -126,6 +126,54 @@ export const projects: Project[] = [
   },
 ];
 
+/** The ticket section: hackathons, programmes and things I started. Each one is a ticket you can punch. */
+export type Milestone = { name: string; kind: string; what: string; field: string; when: string; stamp?: string; paper: string };
+
+export const milestones: Milestone[] = [
+  {
+    name: "M-PESA hackathon",
+    kind: "Hackathon",
+    what: "Built Revet, subscription billing for Ethiopian apps that charges through M-PESA and telebirr.",
+    field: "Project: Revet",
+    when: "2026",
+    stamp: "2nd place",
+    paper: "#F3E7C9",
+  },
+  {
+    name: "ALX hackathon",
+    kind: "Hackathon",
+    what: "Built Tirat, AI voice role-play that trains hotel staff against the hotel's own procedures.",
+    field: "Project: Tirat",
+    when: "2026",
+    stamp: "2nd place",
+    paper: "#D6E2EE",
+  },
+  {
+    name: "ALX Africa",
+    kind: "Programme",
+    what: "Completed the ALX Africa software engineering programme.",
+    field: "Certificate: Software engineering",
+    when: "Feb 2025",
+    paper: "#DDE8D2",
+  },
+  {
+    name: "YEEP",
+    kind: "Programme",
+    what: "Took part in YEEP, a Swiss-Ethiopian entrepreneurship programme in Hawassa.",
+    field: "Entrepreneurship",
+    when: "",
+    paper: "#F2D9CC",
+  },
+  {
+    name: "Peak Craft Club",
+    kind: "Founded",
+    what: "Founded the Peak Craft Technology and Innovation Club at Hawassa University and served as its president.",
+    field: "Role: Founder and president",
+    when: "",
+    paper: "#F3E7C9",
+  },
+];
+
 export const timeline = [
   { what: "React Native dev, Haddis Art", when: "2026–" },
   { what: "Mobile and web dev, Hululearn", when: "2025–26" },

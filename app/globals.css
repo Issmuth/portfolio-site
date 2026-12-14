@@ -11,7 +11,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+html { scroll-behavior: smooth; scroll-padding-top: 20px; }
 body { margin: 0; overflow-x: clip; background: var(--paper); color: var(--ink); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--ink); }
 a:hover { color: #C2462A; }
@@ -26,7 +26,9 @@ button { font: inherit; }
 .muted { color: var(--muted); }
 
 /* Nav */
-.nav { position: sticky; top: 0; z-index: 10; background: rgba(231, 226, 214, .94); backdrop-filter: blur(6px); border-bottom: 2px solid var(--ink); }
+.nav { position: sticky; top: 0; z-index: 10; transition: transform .28s ease; background: rgba(231, 226, 214, .94); backdrop-filter: blur(6px); border-bottom: 2px solid var(--ink); }
+.nav.away { transform: translateY(-100%); }
+.nav:focus-within { transform: none; }
 .nav-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .badge { width: 50px; height: 50px; border-radius: 12px; background: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #3A3833; }
@@ -137,6 +139,42 @@ button { font: inherit; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 3px solid var(--ink); padding-top: 18px; }
 .section-head h2 { margin: 0; font-size: 56px; line-height: 1; }
 
+/* Tickets: card stock with real notches and a real punched hole, cut with a mask so the shadow follows the cut */
+.tickets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 26px; }
+.ticket-wrap { --stub: 120px; position: relative; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .12)) drop-shadow(0 9px 9px rgba(50, 35, 10, .26)); transition: transform .2s; }
+.ticket-wrap:hover { transform: rotate(-.6deg) translateY(-3px); }
+.ticket { --n: 11px; --h: 0px; position: relative; display: flex; border-radius: 5px;
+  background-image: repeating-linear-gradient(13deg, rgba(0, 0, 0, .018) 0 1px, transparent 1px 4px), linear-gradient(rgba(255, 255, 255, .25), rgba(0, 0, 0, .03));
+  -webkit-mask:
+    radial-gradient(circle at calc(100% - var(--stub)) 0, transparent var(--n), #000 calc(var(--n) + .5px)),
+    radial-gradient(circle at calc(100% - var(--stub)) 100%, transparent var(--n), #000 calc(var(--n) + .5px)),
+    radial-gradient(circle at calc(100% - var(--stub) / 2) 34px, transparent var(--h), #000 calc(var(--h) + .5px));
+  -webkit-mask-composite: source-in, source-in;
+  mask:
+    radial-gradient(circle at calc(100% - var(--stub)) 0, transparent var(--n), #000 calc(var(--n) + .5px)),
+    radial-gradient(circle at calc(100% - var(--stub)) 100%, transparent var(--n), #000 calc(var(--n) + .5px)),
+    radial-gradient(circle at calc(100% - var(--stub) / 2) 34px, transparent var(--h), #000 calc(var(--h) + .5px));
+  mask-composite: intersect; }
+.ticket.punched { --h: 9px; }
+.ticket-main { flex: 1 1 auto; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; }
+.ticket-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ticket h3 { margin: 0; font-size: 46px; line-height: 1; }
+.ticket h3 a { text-decoration: none; }
+.ticket p { margin: 0; font-size: 15px; line-height: 1.5; max-width: 420px; }
+.ticket-fields { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px; border-top: 1px dashed rgba(28, 27, 25, .45); padding-top: 10px; }
+.stamp { position: absolute; right: calc(var(--stub) + 30px); top: 52px; transform: rotate(-9deg); border: 3px double var(--red); color: var(--red); padding: 4px 10px; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; opacity: .82; mix-blend-mode: multiply; line-height: 1.1; text-align: center; white-space: pre-line; pointer-events: none; }
+.stub { position: relative; flex: 0 0 var(--stub); padding: 56px 12px 18px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; }
+/* the perforation: a column of tiny pin holes between ticket and stub */
+.perf { position: absolute; left: -1px; top: 14px; bottom: 14px; width: 2px; background: radial-gradient(circle, rgba(28, 27, 25, .5) 0 1px, transparent 1.3px) 0 0 / 2px 7px repeat-y; }
+.stub-no { font-size: 40px; line-height: 1; }
+.punch { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; cursor: pointer; color: var(--ink); }
+.punch:hover { background: var(--ink); color: #F4EFE3; }
+.punch[aria-pressed="true"] { cursor: default; opacity: .6; }
+.punch[aria-pressed="true"]:hover { background: transparent; color: var(--ink); }
+/* the chad: the little disc of card that falls out of the hole */
+.chad { position: absolute; right: calc(var(--stub) / 2 - 9px); top: 25px; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); animation: chad .7s cubic-bezier(.4, 0, .9, .6) forwards; pointer-events: none; }
+@keyframes chad { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(14px, 130px) rotate(220deg) scaleX(.4); opacity: 0; } }
+
 /* About */
 .about { flex-direction: row; flex-wrap: wrap; gap: 40px; }
 .index-card { flex: 3 1 520px; min-width: 0; background: #FBF8F0; border-radius: 4px; box-shadow: 0 12px 22px -14px rgba(40, 30, 10, .5); padding: 26px 30px 30px; font-size: 16px; line-height: 28px; transform: rotate(-.5deg);
@@ -170,7 +208,7 @@ button { font: inherit; }
 
 /* Monitor: a beige 1980s colour monitor with a deep, recessed bezel, and a trackball beside it */
 .desk { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 28px 40px; }
-.crt { flex: 0 1 auto; min-width: 0; width: min(760px, 100%); width: min(780px, 100%, max(340px, (100svh - 300px) * 1.33)); }
+.crt { flex: 0 1 auto; min-width: 0; width: min(760px, 100%); width: min(820px, 100%, max(340px, (100svh - 230px) * 1.33)); }
 .crt-body { position: relative; padding: 18px 24px 16px; border-radius: 20px 20px 14px 14px;
   background: radial-gradient(140% 90% at 30% 0%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(#E6DFCD, #D5CCB6 55%, #C6BCA2);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(0, 0, 0, .14), inset 2px 0 0 rgba(255, 255, 255, .3), inset -2px 0 0 rgba(0, 0, 0, .08), 0 0 0 1px #A79E86, 0 28px 40px -22px rgba(40, 30, 10, .7); }
@@ -190,10 +228,12 @@ button { font: inherit; }
 @keyframes crt-roll { 0% { transform: translateY(-18%); } 100% { transform: none; } }
 @keyframes crt-flicker { 0%, 100% { opacity: 1; } 31% { opacity: .96; } 32% { opacity: 1; } 77% { opacity: .97; } 78% { opacity: 1; } }
 .screen-frame { position: absolute; left: 0; top: 0; width: 200%; height: 200%; border: 0; transform: scale(.5); transform-origin: 0 0; background: #fff; }
-.screen-text { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1.4cqw; padding: 4cqw 5cqw; color: inherit; text-decoration: none; font-size: clamp(11px, 3.4cqw, 17px); line-height: 1.45; }
+.screen-text { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1.4cqw; padding: calc(4cqw + 1.6em) 5cqw 4cqw; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: none; overscroll-behavior: contain; color: inherit; text-decoration: none; font-size: clamp(11px, 3.4cqw, 17px); line-height: 1.45; }
 .screen-text:hover { color: inherit; }
 .screen-text:focus-visible { outline: 2px solid currentColor; outline-offset: -10px; }
-.osd { align-self: flex-end; font-weight: 700; font-size: 1.25em; letter-spacing: .08em; }
+.screen-text::-webkit-scrollbar { display: none; }
+.osd { position: absolute; right: 5cqw; top: 3cqw; z-index: 1; font-size: clamp(11px, 3.4cqw, 17px); font-weight: 700; font-size: 1.25em; letter-spacing: .08em; }
+.more { position: absolute; right: 5cqw; bottom: 3cqw; z-index: 1; font-size: clamp(10px, 2.6cqw, 14px); opacity: .8; animation: caret 1.6s steps(1) infinite; }
 .osd-of { opacity: .55; font-weight: 400; }
 .cmd { min-height: 1.45em; word-break: break-all; }
 .caret { display: inline-block; width: .6em; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: currentColor; box-shadow: 0 0 6px rgba(255, 166, 50, .6); }
@@ -206,7 +246,7 @@ button { font: inherit; }
 .tv-kind { margin-top: -4px; font-size: .9em; opacity: .85; }
 .tv-award { color: #FFE2A8; }
 .tv-stack { opacity: .8; }
-.tv-hint { margin-top: auto; opacity: .7; animation: caret 2.4s steps(1) infinite; }
+.tv-hint { opacity: .7; animation: caret 2.4s steps(1) infinite; }
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; pointer-events: none; transition: opacity .08s; }
 .snow.show { opacity: .8; }
 /* scan lines and the glow and curve of the glass */
@@ -228,31 +268,35 @@ button { font: inherit; }
 .crt-base { width: 50%; height: 16px; margin: 0 auto; border-radius: 6px 6px 10px 10px; background: linear-gradient(#DAD2BC, #B4AA90); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 14px 16px -10px rgba(40, 30, 10, .6); }
 
 
-/* the trackball, seen from above and in front: a moulded beige body, two sculpted buttons and a glossy ball in its socket */
-.trackball { position: relative; flex: 0 0 auto; width: 300px; height: 206px; }
-.tb-desk-shadow { position: absolute; left: 18px; right: 18px; bottom: -8px; height: 30px; border-radius: 50%; background: rgba(40, 30, 10, .4); filter: blur(10px); }
-.tb-shell { position: absolute; left: 0; right: 0; top: 38px; bottom: 0; border-radius: 150px 150px 46px 46px / 80px 80px 40px 40px;
-  background: linear-gradient(#C7BDA4, #A99F86 70%, #968C73); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 0 0 1px #8E856E; }
-.tb-top { position: absolute; left: 3px; right: 3px; top: 34px; bottom: 22px; border-radius: 148px 148px 44px 44px / 78px 78px 36px 36px;
-  background: radial-gradient(90% 70% at 32% 18%, rgba(255, 255, 255, .55), transparent 60%), linear-gradient(#EEE8D8, #DDD5C0 60%, #CFC6AF);
-  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .85), inset 0 -4px 5px rgba(80, 60, 30, .16); }
-.tb-btn { position: absolute; top: 46px; width: 74px; height: 88px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.tb-btn.left { left: 12px; }
-.tb-btn.right { right: 12px; }
-.tb-btn-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: transform .06s, filter .06s;
-  background: radial-gradient(80% 60% at 40% 25%, rgba(255, 255, 255, .6), transparent 65%), linear-gradient(#F3EEE2, #DCD3BE 70%, #CBC1A9);
-  box-shadow: 0 0 0 1.5px rgba(70, 58, 36, .5), 0 2px 0 1px rgba(110, 96, 70, .35), inset 0 1px 1px rgba(255, 255, 255, .9), inset 0 -3px 4px rgba(80, 60, 30, .14); }
-.tb-btn.left .tb-btn-face { border-radius: 46px 10px 14px 30px / 54px 12px 18px 34px; }
-.tb-btn.right .tb-btn-face { border-radius: 10px 46px 30px 14px / 12px 54px 34px 18px; }
-.tb-btn:active .tb-btn-face { transform: translateY(2px); filter: brightness(.95); box-shadow: 0 0 0 1.5px rgba(70, 58, 36, .55), 0 0 0 1px rgba(110, 96, 70, .2), inset 0 2px 3px rgba(80, 60, 30, .25); }
-.tb-btn:focus-visible { outline: none; }
-.tb-btn:focus-visible .tb-btn-face { box-shadow: 0 0 0 3px var(--orange); }
 /* letters moulded into the plastic: dark in the cut, lit on its lower edge */
-.tb-engrave { font-size: 9px; color: rgba(80, 66, 40, .7); text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
-.tb-ball { position: absolute; left: 50%; top: 0; margin-left: -85px; cursor: grab; touch-action: none; border-radius: 40%; }
+
+/* the trackball, seen from above: a flat moulded deck (drawn foreshortened), the ball in its socket at the back,
+   two keys along the front edge, and the front wall of the body below with the maker's name */
+.trackball { --t: 38px; position: relative; flex: 0 0 auto; width: 280px; height: 204px; }
+.tb-desk-shadow { position: absolute; left: 14px; right: 14px; bottom: -6px; height: 26px; border-radius: 50%; background: rgba(40, 30, 10, .42); filter: blur(9px); }
+.tb-deck { position: absolute; left: 0; top: var(--t); width: 280px; height: 220px; transform: scaleY(.59); transform-origin: 50% 0; border-radius: 38px;
+  background: radial-gradient(70% 60% at 50% 35%, rgba(0, 0, 0, .05), transparent 70%), linear-gradient(#D9D1BB, #E9E3D3 60%, #EFEADC);
+  box-shadow: inset 0 -4px 0 rgba(255, 255, 255, .75), inset 0 3px 3px rgba(80, 60, 30, .12), 0 0 0 1px #A0977E; }
+.tb-wall { position: absolute; left: 0; width: 280px; top: calc(var(--t) + 108px); height: 50px; border-radius: 38px 38px 38px 38px / 22px 22px 24px 24px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7px;
+  background: linear-gradient(#B9AF96, #A49A81 60%, #8F866E); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2), 0 0 0 1px #8A8169; }
+.tb-brand { font-size: 12px; letter-spacing: .3em; color: rgba(60, 48, 28, .6); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.tb-led { position: absolute; right: 30px; bottom: 11px; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #E8FFD0, #6BE04A 50%, #2E8A1C); box-shadow: 0 0 5px rgba(107, 224, 74, .8); }
+/* the keys live on the deck, so they are foreshortened with it; their front skirts show as a thicker lower edge */
+.tb-btn { position: absolute; top: 150px; width: 116px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none; border-radius: 14px; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 3px rgba(70, 56, 32, .28), inset 0 0 0 40px rgba(40, 30, 14, .35); }
+.tb-btn.left { left: 18px; border-bottom-left-radius: 30px; }
+.tb-btn.right { right: 18px; border-bottom-right-radius: 30px; }
+.tb-btn-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: inherit; transform: translateY(-7px); transition: transform .06s;
+  background: radial-gradient(90% 80% at 50% 20%, rgba(255, 255, 255, .55), transparent 70%), linear-gradient(#F4EFE3, #E1D9C5);
+  box-shadow: 0 7px 0 #A69C83, 0 8px 0 #8C836B, inset 0 2px 1px rgba(255, 255, 255, .9), inset 0 -3px 4px rgba(80, 60, 30, .12); }
+.tb-btn:active .tb-btn-face { transform: translateY(-2px); box-shadow: 0 2px 0 #A69C83, 0 3px 0 #8C836B, inset 0 2px 1px rgba(255, 255, 255, .8), inset 0 -2px 3px rgba(80, 60, 30, .16); }
+.tb-btn:focus-visible { outline: none; }
+.tb-btn:focus-visible .tb-btn-face { box-shadow: 0 7px 0 #A69C83, 0 0 0 4px var(--orange); }
+/* letters moulded into the key: dark in the cut, lit on the lower edge */
+.tb-engrave { font-size: 15px; letter-spacing: .14em; color: rgba(80, 66, 40, .7); text-shadow: 0 1px 0 rgba(255, 255, 255, .85); }
+.tb-ball { position: absolute; left: 50%; top: calc(var(--t) - 32px); margin-left: -85px; z-index: 1; cursor: grab; touch-action: none; border-radius: 40%; }
 .tb-ball:active { cursor: grabbing; }
 .tb-ball:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.tb-brand { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12px; letter-spacing: .3em; color: rgba(70, 58, 36, .55); text-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
 
 /* The phone line: a LINE jack on the key panel, a coiled cord and a handset in a wall cradle */
 .contact { overflow: visible clip; }
@@ -313,7 +357,9 @@ button { font: inherit; }
 @media (max-width: 760px) {
   .housing { padding: 22px 14px 22px; }
   .flap-module { gap: 1px; padding: 1px; }
-    .section-head h2 { font-size: 42px; }
+    .ticket-wrap { --stub: 96px; }
+  .stamp { font-size: 12px; }
+  .section-head h2 { font-size: 42px; }
   .nav-right { gap: 18px; }
   .keypanel { padding: 32px 16px 18px; }
   .keys { gap: 14px; }
@@ -323,13 +369,14 @@ button { font: inherit; }
   .crt-body { padding: 14px 14px 12px; }
   .bezel { padding: 8px; }
   .recess { border-width: 10px; }
-  .crt-badge small,   .tv-stack, .tv-hint, .tv-award { display: none; }
+  .crt-badge small { display: none; }
   .trackball { transform: scale(.86); transform-origin: 50% 100%; margin: -14px -21px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .knob-turn, .sl-thumb, .key-cap { transition: none !important; }
+  .ticket-wrap, .knob-turn, .sl-thumb, .key-cap, .nav { transition: none !important; }
+  .chad { display: none; }
   .crt .screen-image, .crt.on .screen-image, .crt.off.spent .screen-image { animation: none !important; }
   .tb-btn-face, .power-cap { transition: none !important; }
 }
