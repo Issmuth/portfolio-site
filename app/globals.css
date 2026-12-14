@@ -372,12 +372,17 @@ button { font: inherit; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-top: 18px; padding-bottom: 36px; color: var(--muted); font-size: 11px; }
 
 @media (max-width: 760px) {
+  .wrap { padding: 0 18px; }
+  .nav-inner { gap: 8px 14px; padding-top: 8px; padding-bottom: 8px; }
+  .badge { width: 42px; height: 42px; }
+  .brand-name { font-size: 19px; }
+  .nav-right { gap: 8px 16px; }
+  .nav-links { gap: 16px; font-size: 14px; }
   .housing { padding: 22px 14px 22px; }
   .flap-module { gap: 1px; padding: 1px; }
     .ticket-wrap { --stub: 96px; }
   .stamp { font-size: 12px; }
   .section-head h2 { font-size: 42px; }
-  .nav-right { gap: 18px; }
   .keypanel { padding: 32px 16px 18px; }
   .keys { gap: 14px; }
   .key { width: 138px; height: 88px; }

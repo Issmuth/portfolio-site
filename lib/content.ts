@@ -4,7 +4,7 @@ export const site = {
   city: "Addis Ababa",
   intro:
     "Software engineer in Addis Ababa. I make mobile and web apps end to end, from the first screen to the payment flow.",
-  email: "", // add your email address here to turn on the email key
+  email: "ismael.mdev@gmail.com",
   linkedin: "https://www.linkedin.com/in/issmuth",
   github: "https://github.com/Issmuth",
 };

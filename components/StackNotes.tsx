@@ -242,8 +242,31 @@ export function StackNotes() {
       if (hit && !running) { running = true; raf = requestAnimationFrame(step); }
     };
 
+    // A finger has no hover, so a tap near the notes is a small puff of air that blows them away from it.
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      last = null;
+      let hit = false;
+      notes.current.forEach((el, i) => {
+        if (!el || !paints[i]) return;
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height * 0.6;
+        const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+        const reach = r.width * 1.4;
+        if (d > reach) return;
+        const push = (1 - d / reach) * 1.5;
+        const l = leaves[i];
+        l.vLift = Math.min(14, l.vLift + push * 9);
+        l.vSide = Math.max(-6, Math.min(6, l.vSide + push * 2.2 * Math.sign(cx - e.clientX || 1)));
+        l.flutter = Math.min(1, l.flutter + push * 0.3);
+        hit = true;
+      });
+      if (hit && !running) { running = true; raf = requestAnimationFrame(step); }
+    };
+
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => { alive = false; ro.disconnect(); window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    return () => { alive = false; ro.disconnect(); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerdown", onDown); cancelAnimationFrame(raf); };
   }, [reduce]);
 
   return (
