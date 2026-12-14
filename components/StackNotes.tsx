@@ -9,13 +9,8 @@ const PAPERS = ["#F7E37A", "#F6B3C4", "#A9D8EA", "#C3E59A", "#F9BE78"];
 const INKS = ["#1E2A5A", "#1C1B19", "#1E2A5A", "#1C1B19", "#3A2A6A"];
 const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2, -1];
 
-// The sheet is cut into horizontal strips. The first strip sits under the tape and never moves.
-// Each strip below bends a little further from the one above, so the paper curls toward the
-// viewer from the tape down instead of swinging on a hinge.
-const BANDS = [0, 0.1, 0.3, 0.54, 0.77, 1]; // the first strip is just the part under the tape
-// Paper is stiff: nearly all the bend happens just below the tape and the rest of the sheet stays almost flat.
-const BEND = [0, 0.66, 0.88, 0.97, 1]; // share of the full lift each strip has reached
-
+// The note is cut once, along a line hidden under the tape. Above it the paper is stuck down;
+// below it the whole sheet folds out toward the viewer in one stiff piece, the way paper does.
 type Leaf = { lift: number; gust: number; lean: number; side: number };
 
 function Face({ tool }: { tool: string }) {
@@ -35,36 +30,21 @@ export function StackNotes() {
   useEffect(() => {
     if (reduce) return;
     const leaves: Leaf[] = tools.map(() => ({ lift: 0, gust: 0, lean: 0, side: 0 }));
-    let strips: HTMLElement[][] = [];
-    let heights: number[] = [];
+    let flaps: (HTMLElement | null)[] = [];
     let last: { x: number; y: number; t: number } | null = null;
     let raf = 0;
     let running = false;
 
     const measure = () => {
-      strips = notes.current.map((el) => (el ? Array.from(el.querySelectorAll<HTMLElement>(".strip")) : []));
-      heights = notes.current.map((el) => (el ? el.offsetHeight : 0));
+      flaps = notes.current.map((el) => el?.querySelector<HTMLElement>(".flap-paper") ?? null);
     };
 
     const pose = (i: number) => {
       const l = leaves[i];
-      const H = heights[i];
-      const s = strips[i];
-      if (!s || !H) return;
-      let y = BANDS[1] * H, z = 0, x = 0;
-      for (let k = 1; k < BANDS.length - 1; k++) {
-        const a = (l.lift * BEND[k] * Math.PI) / 180; // how far this strip has curled out
-        const lean = l.lean * BEND[k];                // sideways drift of the loose end, in degrees of skew
-        const top = BANDS[k] * H;
-        const h = (BANDS[k + 1] - BANDS[k]) * H;
-        const el = s[k];
-        el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y - top).toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${(a * 180 / Math.PI).toFixed(2)}deg) skewX(${lean.toFixed(2)}deg)`;
-        el.style.setProperty("--light", (Math.sin(a) * 0.22).toFixed(3));
-        // where the next strip's top edge ends up
-        y += h * Math.cos(a);
-        z += h * Math.sin(a);
-        x += h * Math.cos(a) * Math.tan((lean * Math.PI) / 180);
-      }
+      const el = flaps[i];
+      if (!el) return;
+      el.style.transform = `rotateX(${l.lift.toFixed(2)}deg) skewX(${l.lean.toFixed(2)}deg)`;
+      el.style.setProperty("--light", (Math.sin((l.lift * Math.PI) / 180) * 0.22).toFixed(3));
       notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 42) / 42).toFixed(3));
     };
 
@@ -79,7 +59,7 @@ export function StackNotes() {
         const still = l.lift < 0.02 && l.gust < 0.02 && Math.abs(l.lean) < 0.02;
         if (still) { l.lift = 0; l.lean = 0; l.gust = 0; l.side = 0; } else busy = true;
         pose(i);
-        // at rest the note is drawn as one whole sheet, so no seams can show between strips
+        // at rest the note is drawn as one whole sheet; the cut pieces only show while it moves
         notes.current[i]?.classList.toggle("moving", !still);
       });
       if (busy) raf = requestAnimationFrame(step); else running = false;
@@ -139,18 +119,12 @@ export function StackNotes() {
             <span className="sr-only">{t}</span>
             <span className="note-sheet" aria-hidden="true">
               <span className="note-flat">
-                <span className="strip-face" style={{ top: 0, height: "100%" }}><Face tool={t} /></span>
+                <span className="strip-face"><Face tool={t} /></span>
               </span>
-              {BANDS.slice(0, -1).map((b, k) => {
-                const h = BANDS[k + 1] - b;
-                return (
-                  <span key={k} className={`strip${k === BANDS.length - 2 ? " last" : ""}`} style={{ top: `${b * 100}%`, height: `${h * 100}%` }}>
-                    <span className="strip-face" style={{ top: `${(-b / h) * 100}%`, height: `${100 / h}%` }}>
-                      <Face tool={t} />
-                    </span>
-                  </span>
-                );
-              })}
+              <span className="stuck-paper" />
+              <span className="flap-paper">
+                <span className="strip-face"><Face tool={t} /></span>
+              </span>
             </span>
           </li>
         ))}

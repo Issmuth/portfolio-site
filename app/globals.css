@@ -192,18 +192,20 @@ button { font: inherit; }
 /* the shadow on the wall grows as the loose edge lifts away from it */
 .note::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 2%; height: 30%; z-index: 0; border-radius: 50%; background: rgba(40, 30, 10, .35); filter: blur(calc(5px + var(--curl) * 8px)); transform: translateY(calc(var(--curl) * 10px)) scaleX(calc(1 - var(--curl) * .15)); opacity: calc(.55 + var(--curl) * .3); }
 .note-sheet { position: absolute; inset: 0; z-index: 1; transform-style: preserve-3d; }
-.note-flat { position: absolute; inset: 0; }
-.strip { position: absolute; left: 0; right: 0; overflow: hidden; transform-origin: 50% 0; backface-visibility: hidden; visibility: hidden;
-  /* a 1px lip of paper below each strip, covered by the next strip, so no gap shows while it bends */
-  box-shadow: 0 1px 0 0 var(--paper); }
-.strip.last { box-shadow: none; }
-.note.moving .strip { visibility: visible; will-change: transform; }
+/* --fold is where the note is cut: just above the bottom edge of the tape, so the tape hides the cut */
+.note { --fold: 6px; }
+.note-flat { position: absolute; inset: 0; overflow: hidden; }
+.stuck-paper { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--fold) + 1px); background: linear-gradient(rgba(0, 0, 0, .05), rgba(0, 0, 0, .03)), var(--paper); border-radius: 1px 1px 0 0; visibility: hidden; }
+.flap-paper { position: absolute; left: 0; right: 0; top: var(--fold); bottom: 0; overflow: hidden; transform-origin: 50% 0; backface-visibility: hidden; visibility: hidden; border-radius: 0 0 2px 14px / 0 0 2px 6px; }
+.note.moving .stuck-paper, .note.moving .flap-paper { visibility: visible; }
+.note.moving .flap-paper { will-change: transform; }
 .note.moving .note-flat { visibility: hidden; }
-.strip-face { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px 12px;
-  background: linear-gradient(rgba(0, 0, 0, .05), transparent 16%), var(--paper); border-radius: 1px 1px 2px 14px / 1px 1px 2px 6px; }
-/* as a strip curls out it turns up toward the light from above and brightens */
-.strip-face::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, var(--light, 0)); pointer-events: none; }
-.strip.last .strip-face, .note-flat .strip-face { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); }
+.strip-face { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px 12px;
+  background: linear-gradient(rgba(0, 0, 0, .05), transparent 16%), var(--paper); border-radius: 1px 1px 2px 14px / 1px 1px 2px 6px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); }
+/* inside the folding part the face is shifted up by the fold so the drawing lines up exactly with the resting sheet */
+.flap-paper .strip-face { top: calc(var(--fold) * -1); height: calc(100% + var(--fold)); }
+/* as the sheet folds out it turns up toward the light from above and brightens */
+.flap-paper .strip-face::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, var(--light, 0)); pointer-events: none; }
 .note-mark { width: 64%; height: auto; overflow: visible; }
 .note-name { font-size: 21px; line-height: 1; text-align: center; transform: rotate(-2deg); }
 
