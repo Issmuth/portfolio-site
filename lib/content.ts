@@ -65,6 +65,11 @@ export type Project = {
   stack: string;
   stamp?: string;
   href?: string;
+  /**
+   * A live page that the monitor shows inside its screen. Only add one for a site that allows being
+   * embedded (GitHub pages do not), or the screen shows the browser's "refused to connect" page.
+   */
+  demo?: string;
   paper: string;
 };
 

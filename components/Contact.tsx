@@ -1,12 +1,16 @@
 "use client";
 
+import { useRef } from "react";
 import { useSound } from "@/lib/sound";
+import { PhoneLine } from "./PhoneLine";
 import { site } from "@/lib/content";
 
 type Key = { label: string; sub: string; href: string; hot: boolean; external: boolean };
 
 export function Contact() {
   const { play } = useSound();
+  const rigRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const press = () => play("key");
   const keys: Key[] = [
     ...(site.email ? [{ label: "Email me", sub: "@", href: `mailto:${site.email}`, hot: true, external: false }] : []),
@@ -16,7 +20,8 @@ export function Contact() {
   return (
     <section id="hi" className="wrap contact">
       <h2 className="cond">Got an app in mind?<br />Say hi.</h2>
-      <div className="keypanel">
+      <div className="line-rig" ref={rigRef}>
+      <div className="keypanel" ref={panelRef}>
         <span className="kp-screw a" aria-hidden="true" />
         <span className="kp-screw b" aria-hidden="true" />
         <span className="kp-screw c" aria-hidden="true" />
@@ -42,6 +47,10 @@ export function Contact() {
             </a>
           ))}
         </div>
+        {/* the LINE jack, with the phone cord's plug pushed into it */}
+        <span className="jack" aria-hidden="true"><span className="plug" /><span className="jack-label plex">Line</span></span>
+      </div>
+      <PhoneLine rigRef={rigRef} panelRef={panelRef} />
       </div>
     </section>
   );

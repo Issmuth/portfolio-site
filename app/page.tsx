@@ -3,6 +3,7 @@ import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Tickets } from "@/components/Tickets";
 import { About } from "@/components/About";
+import { Monitor } from "@/components/Monitor";
 import { Contact } from "@/components/Contact";
 import { site } from "@/lib/content";
 
@@ -13,6 +14,7 @@ export default function Home() {
       <main>
         <div className="wrap"><Hero /></div>
         <Tickets />
+        <Monitor />
         <About />
         <Contact />
       </main>
