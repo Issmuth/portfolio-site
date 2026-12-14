@@ -9,15 +9,54 @@ export const site = {
   github: "https://github.com/Issmuth",
 };
 
-/** Each knob position sets rows 2 and 3 of the board. Keep rows to 20 characters. */
-export const knobPositions = [
-  { label: "Apps", row2: "I BUILD MOBILE APPS", row3: "IN REACT NATIVE", say: "mobile apps" },
-  { label: "Web", row2: "I BUILD WEB APPS", row3: "WITH NEXT.JS AND GO", say: "web apps" },
-  { label: "Pay", row2: "I BUILD PAYMENTS", row3: "ON M-PESA & TELEBIRR", say: "payments" },
-  { label: "Tools", row2: "I BUILD DEV TOOLS", row3: "FOR CLAUDE CODE", say: "developer tools" },
-];
+/** Where the board hangs. Airports label their boards with the city and its code. */
+export const place = { city: "Addis Ababa", code: "ADD", zone: "UTC+3" };
 
-export const boardRow1 = "HI, I'M ISMAEL";
+/**
+ * The hero is an airport departures board. Each position of the selector knob shows a different board.
+ * Field widths (in flaps): code 5, place 12, gate 4, remark 9. Longer text is cut.
+ */
+export type BoardRow = { code: string; place: string; gate: string; remark: string };
+export type BoardMode = { knob: string; title: string; heads: [string, string, string, string]; say: string; rows: BoardRow[] };
+
+export const boardModes: BoardMode[] = [
+  {
+    knob: "Dep",
+    title: "Departures",
+    heads: ["Flight", "Destination", "Gate", "Remarks"],
+    say: "what I'm building now",
+    rows: [
+      { code: "RV101", place: "REVET", gate: "PAY", remark: "SCHEDULED" },
+      { code: "CR102", place: "CREAD", gate: "APP", remark: "BOARDING" },
+      { code: "MN103", place: "MENITOR", gate: "CLI", remark: "GATE OPEN" },
+      { code: "TR026", place: "TIRAT AI", gate: "AI", remark: "DEPARTED" },
+    ],
+  },
+  {
+    knob: "Arr",
+    title: "Arrivals",
+    heads: ["Year", "From", "Gate", "Remarks"],
+    say: "where I've been",
+    rows: [
+      { code: "", place: "HAWASSA UNIV", gate: "CS", remark: "LANDED" },
+      { code: "2025", place: "ALX AFRICA", gate: "SE", remark: "LANDED" },
+      { code: "2025", place: "HULULEARN", gate: "APP", remark: "LANDED" },
+      { code: "2026", place: "HADDIS ART", gate: "RN", remark: "AT GATE" },
+    ],
+  },
+  {
+    knob: "Cnx",
+    title: "Connections",
+    heads: ["Ref", "Open to", "Via", "Status"],
+    say: "what I'm open to",
+    rows: [
+      { code: "RMT", place: "REMOTE ROLES", gate: "ANY", remark: "OPEN" },
+      { code: "REL", place: "RELOCATION", gate: "VISA", remark: "OPEN" },
+      { code: "HI", place: "SAY HELLO", gate: "", remark: "GATE OPEN" },
+      { code: "", place: "", gate: "", remark: "" },
+    ],
+  },
+];
 
 export type Project = {
   name: string;
