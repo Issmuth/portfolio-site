@@ -13,7 +13,8 @@ const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2, -1];
 // Each strip below bends a little further from the one above, so the paper curls toward the
 // viewer from the tape down instead of swinging on a hinge.
 const BANDS = [0, 0.34, 0.56, 0.74, 0.88, 1];
-const BEND = [0, 0.12, 0.32, 0.58, 1]; // share of the full lift each strip has reached
+// Paper is stiff: nearly all the bend happens just below the tape and the rest of the sheet stays almost flat.
+const BEND = [0, 0.62, 0.86, 0.96, 1]; // share of the full lift each strip has reached
 
 type Leaf = { lift: number; vLift: number; lean: number; vLean: number };
 
@@ -64,18 +65,19 @@ export function StackNotes() {
         z += h * Math.sin(a);
         x += h * Math.cos(a) * Math.tan((lean * Math.PI) / 180);
       }
-      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 70) / 70).toFixed(3));
+      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 48) / 48).toFixed(3));
     };
 
     const step = () => {
       let busy = false;
       leaves.forEach((l, i) => {
-        l.vLift += -l.lift * 0.08; l.vLift *= 0.85; l.lift += l.vLift;
-        if (l.lift < 0) { l.lift *= -0.3; l.vLift *= -0.3; } // the wall stops it going backwards
-        if (l.lift > 75) { l.lift = 75; l.vLift *= -0.2; }
-        l.vLean += -l.lean * 0.07; l.vLean *= 0.86; l.lean += l.vLean;
-        l.lean = Math.max(-14, Math.min(14, l.lean));
-        if (Math.abs(l.lift) > 0.04 || Math.abs(l.vLift) > 0.04 || Math.abs(l.lean) > 0.04 || Math.abs(l.vLean) > 0.04) busy = true;
+        // a light, springy sheet: quick to lift, quick to slap back, barely any wobble
+        l.vLift += -l.lift * 0.24; l.vLift *= 0.7; l.lift += l.vLift;
+        if (l.lift < 0) { l.lift *= -0.15; l.vLift *= -0.15; } // the wall stops it going backwards
+        if (l.lift > 48) { l.lift = 48; l.vLift *= -0.1; }
+        l.vLean += -l.lean * 0.2; l.vLean *= 0.72; l.lean += l.vLean;
+        l.lean = Math.max(-6, Math.min(6, l.lean));
+        if (Math.abs(l.lift) > 0.03 || Math.abs(l.vLift) > 0.03 || Math.abs(l.lean) > 0.03 || Math.abs(l.vLean) > 0.03) busy = true;
         pose(i);
       });
       if (busy) raf = requestAnimationFrame(step); else running = false;
@@ -103,9 +105,9 @@ export function StackNotes() {
         const reach = r.width * 1.15;
         if (d > reach) return;
         const push = (1 - d / reach) * speed;
-        leaves[i].vLift += push * 4.5;
+        leaves[i].vLift += push * 7;
         // the loose end is blown the way the air moves: away from where the draft comes from
-        leaves[i].vLean += push * 2.6 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001));
+        leaves[i].vLean += push * 2.2 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001));
         hit = true;
       });
       if (hit && !running) { measure(); running = true; raf = requestAnimationFrame(step); }

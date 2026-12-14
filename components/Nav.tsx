@@ -1,7 +1,6 @@
 "use client";
 
 import { EyesLogo } from "./EyesLogo";
-import { ToggleSwitch } from "./ToggleSwitch";
 import { useSound } from "@/lib/sound";
 import { site } from "@/lib/content";
 
@@ -22,7 +21,7 @@ export function Nav() {
           </div>
           <div className="sound">
             <button type="button" role="switch" aria-checked={enabled} aria-label="Sound" className={`toggle${enabled ? " on" : ""}`} onClick={toggle}>
-              <ToggleSwitch />
+              <span className="sl-track" aria-hidden="true"><span className="sl-thumb" /></span>
             </button>
             <span className="sound-label plex">
               Sound<br />
