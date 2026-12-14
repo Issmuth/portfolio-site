@@ -70,7 +70,6 @@ export type Project = {
    * embedded (GitHub pages do not), or the screen shows the browser's "refused to connect" page.
    */
   demo?: string;
-  paper: string;
 };
 
 export const projects: Project[] = [
@@ -79,9 +78,8 @@ export const projects: Project[] = [
     kind: "Now building",
     what: "Subscription billing for Ethiopian apps, so developers can charge through M-PESA and telebirr with a few lines of code.",
     stack: "Next.js · Go",
-    stamp: "2nd place\nM-PESA hackathon 2026",
+    stamp: "2nd place, M-PESA hackathon 2026",
     href: "https://revet.et",
-    paper: "#F3E7C9",
   },
   {
     name: "Cread",
@@ -89,7 +87,6 @@ export const projects: Project[] = [
     what: "A social reading app with daily streaks, reading races and book clubs. In closed testing on Google Play.",
     stack: "Expo · React Native",
     href: "https://github.com/Issmuth/cread",
-    paper: "#DDE8D2",
   },
   {
     name: "Menitor",
@@ -97,16 +94,14 @@ export const projects: Project[] = [
     what: "A Claude Code plugin that runs your project like a sprint and makes you write the code yourself.",
     stack: "Node.js · Open source",
     href: "https://github.com/Issmuth/menitor",
-    paper: "#F2D9CC",
   },
   {
     name: "Tirat",
     kind: "Hackathon",
     what: "AI voice role-play training for hotel staff, graded against the hotel's own procedures.",
     stack: "AI voice · Supabase",
-    stamp: "2nd place\nALX hackathon 2026",
+    stamp: "2nd place, ALX hackathon 2026",
     href: "https://github.com/Issmuth/Tirat",
-    paper: "#D6E2EE",
   },
   {
     name: "StockSmart",
@@ -114,7 +109,6 @@ export const projects: Project[] = [
     what: "Stock management for small shops, with restock suggestions based on demand.",
     stack: "React Native · Flask",
     href: "https://github.com/StockSmart-AI/StockSmart-Mobile",
-    paper: "#F3E7C9",
   },
   {
     name: "Rekebot",
@@ -122,7 +116,6 @@ export const projects: Project[] = [
     what: "The server behind a cafe management app, from orders to stock to sales.",
     stack: "TypeScript · PostgreSQL",
     href: "https://github.com/Issmuth/rekebot-backend",
-    paper: "#DDE8D2",
   },
   {
     name: "Grounded",
@@ -130,7 +123,6 @@ export const projects: Project[] = [
     what: "A mobile app with its own Express and PostgreSQL API and Firebase sign-in.",
     stack: "Express · Firebase",
     href: "https://github.com/Issmuth/grounded-backend",
-    paper: "#F2D9CC",
   },
 ];
 
