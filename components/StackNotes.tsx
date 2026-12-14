@@ -9,10 +9,23 @@ const PAPERS = ["#F7E37A", "#F6B3C4", "#A9D8EA", "#C3E59A", "#F9BE78"];
 const INKS = ["#1E2A5A", "#1C1B19", "#1E2A5A", "#1C1B19", "#3A2A6A"];
 const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -4, 2, -1];
 
-type Leaf = { lift: number; vLift: number; sway: number; vSway: number };
+// The sheet is cut into horizontal strips. The first strip sits under the tape and never moves.
+// Each strip below bends a little further from the one above, so the paper curls toward the
+// viewer from the tape down instead of swinging on a hinge.
+const BANDS = [0, 0.34, 0.56, 0.74, 0.88, 1];
+const BEND = [0, 0.12, 0.32, 0.58, 1]; // share of the full lift each strip has reached
 
-// Sticky notes stuck along their top edge. When the cursor passes close by,
-// the air it pushes lifts the loose bottom edge, which then settles back on a spring.
+type Leaf = { lift: number; vLift: number; lean: number; vLean: number };
+
+function Face({ tool }: { tool: string }) {
+  return (
+    <>
+      <svg className="note-mark" viewBox="0 0 80 70"><g filter="url(#marker)">{scribbles[tool]}</g></svg>
+      <span className="note-name hand">{tool}</span>
+    </>
+  );
+}
+
 export function StackNotes() {
   const box = useRef<HTMLUListElement>(null);
   const notes = useRef<(HTMLLIElement | null)[]>([]);
@@ -20,25 +33,50 @@ export function StackNotes() {
 
   useEffect(() => {
     if (reduce) return;
-    const leaves: Leaf[] = tools.map(() => ({ lift: 0, vLift: 0, sway: 0, vSway: 0 }));
+    const leaves: Leaf[] = tools.map(() => ({ lift: 0, vLift: 0, lean: 0, vLean: 0 }));
+    let strips: HTMLElement[][] = [];
+    let heights: number[] = [];
     let last: { x: number; y: number; t: number } | null = null;
     let raf = 0;
     let running = false;
 
+    const measure = () => {
+      strips = notes.current.map((el) => (el ? Array.from(el.querySelectorAll<HTMLElement>(".strip")) : []));
+      heights = notes.current.map((el) => (el ? el.offsetHeight : 0));
+    };
+
+    const pose = (i: number) => {
+      const l = leaves[i];
+      const H = heights[i];
+      const s = strips[i];
+      if (!s || !H) return;
+      let y = BANDS[1] * H, z = 0, x = 0;
+      for (let k = 1; k < BANDS.length - 1; k++) {
+        const a = (l.lift * BEND[k] * Math.PI) / 180; // how far this strip has curled out
+        const lean = l.lean * BEND[k];                // sideways drift of the loose end, in degrees of skew
+        const top = BANDS[k] * H;
+        const h = (BANDS[k + 1] - BANDS[k]) * H;
+        const el = s[k];
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y - top).toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${(a * 180 / Math.PI).toFixed(2)}deg) skewX(${lean.toFixed(2)}deg)`;
+        el.style.setProperty("--light", (Math.sin(a) * 0.22).toFixed(3));
+        // where the next strip's top edge ends up
+        y += h * Math.cos(a);
+        z += h * Math.sin(a);
+        x += h * Math.cos(a) * Math.tan((lean * Math.PI) / 180);
+      }
+      notes.current[i]?.style.setProperty("--curl", (Math.min(l.lift, 70) / 70).toFixed(3));
+    };
+
     const step = () => {
       let busy = false;
       leaves.forEach((l, i) => {
-        // spring back to rest, lightly damped so the paper wobbles a little
-        l.vLift += -l.lift * 0.09; l.vLift *= 0.86; l.lift += l.vLift;
-        l.vSway += -l.sway * 0.07; l.vSway *= 0.88; l.sway += l.vSway;
-        if (l.lift < 0) { l.lift *= -0.35; l.vLift *= -0.35; } // the paper can't pass through the wall
-        if (Math.abs(l.lift) > 0.05 || Math.abs(l.vLift) > 0.05 || Math.abs(l.sway) > 0.05) busy = true;
-        const el = notes.current[i];
-        if (el) {
-          el.style.setProperty("--lift", `${l.lift.toFixed(2)}deg`);
-          el.style.setProperty("--sway", `${l.sway.toFixed(2)}deg`);
-          el.style.setProperty("--curl", (Math.min(l.lift, 60) / 60).toFixed(3));
-        }
+        l.vLift += -l.lift * 0.08; l.vLift *= 0.85; l.lift += l.vLift;
+        if (l.lift < 0) { l.lift *= -0.3; l.vLift *= -0.3; } // the wall stops it going backwards
+        if (l.lift > 75) { l.lift = 75; l.vLift *= -0.2; }
+        l.vLean += -l.lean * 0.07; l.vLean *= 0.86; l.lean += l.vLean;
+        l.lean = Math.max(-14, Math.min(14, l.lean));
+        if (Math.abs(l.lift) > 0.04 || Math.abs(l.vLift) > 0.04 || Math.abs(l.lean) > 0.04 || Math.abs(l.vLean) > 0.04) busy = true;
+        pose(i);
       });
       if (busy) raf = requestAnimationFrame(step); else running = false;
     };
@@ -49,27 +87,28 @@ export function StackNotes() {
       last = { x: e.clientX, y: e.clientY, t: now };
       if (!prev || !box.current) return;
       const dt = Math.max(8, now - prev.t);
-      const vx = (e.clientX - prev.x) / dt; // px per ms
+      const vx = (e.clientX - prev.x) / dt;
       const vy = (e.clientY - prev.y) / dt;
       const speed = Math.min(3, Math.hypot(vx, vy));
       if (speed < 0.05) return;
       const area = box.current.getBoundingClientRect();
-      if (e.clientY < area.top - 80 || e.clientY > area.bottom + 80 || e.clientX < area.left - 80 || e.clientX > area.right + 80) return;
+      if (e.clientY < area.top - 90 || e.clientY > area.bottom + 90 || e.clientX < area.left - 90 || e.clientX > area.right + 90) return;
       let hit = false;
       notes.current.forEach((el, i) => {
         if (!el) return;
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
-        const cy = r.top + r.height * 0.75; // the loose end feels the draft most
+        const cy = r.top + r.height * 0.8; // the loose end catches the draft
         const d = Math.hypot(e.clientX - cx, e.clientY - cy);
-        const reach = r.width * 1.1;
+        const reach = r.width * 1.15;
         if (d > reach) return;
         const push = (1 - d / reach) * speed;
-        leaves[i].vLift += push * 5;
-        leaves[i].vSway += push * 3 * Math.sign(vx || 1);
+        leaves[i].vLift += push * 4.5;
+        // the loose end is blown the way the air moves: away from where the draft comes from
+        leaves[i].vLean += push * 2.6 * (vx / (Math.abs(vx) + Math.abs(vy) + 0.001));
         hit = true;
       });
-      if (hit && !running) { running = true; raf = requestAnimationFrame(step); }
+      if (hit && !running) { measure(); running = true; raf = requestAnimationFrame(step); }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -93,9 +132,18 @@ export function StackNotes() {
             className="note"
             style={{ ["--tilt" as string]: `${TILTS[i % TILTS.length]}deg`, ["--paper" as string]: PAPERS[i % PAPERS.length], color: INKS[i % INKS.length] }}
           >
-            <span className="note-sheet">
-              <svg className="note-mark" viewBox="0 0 80 70" aria-hidden="true"><g filter="url(#marker)">{scribbles[t]}</g></svg>
-              <span className="note-name hand">{t}</span>
+            <span className="sr-only">{t}</span>
+            <span className="note-sheet" aria-hidden="true">
+              {BANDS.slice(0, -1).map((b, k) => {
+                const h = BANDS[k + 1] - b;
+                return (
+                  <span key={k} className={`strip${k === BANDS.length - 2 ? " last" : ""}`} style={{ top: `${b * 100}%`, height: `${h * 100}%` }}>
+                    <span className="strip-face" style={{ top: `${(-b / h) * 100}%`, height: `${100 / h}%` }}>
+                      <Face tool={t} />
+                    </span>
+                  </span>
+                );
+              })}
             </span>
           </li>
         ))}

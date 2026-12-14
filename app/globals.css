@@ -40,25 +40,11 @@ button { font: inherit; }
 .sound { display: flex; align-items: center; gap: 10px; }
 .sound-label { font-size: 10px; line-height: 1.2; }
 .sound-label .on { color: #C2462A; }
-/* A bat-handle toggle switch, drawn in 3D: the lever leans out of a hex nut on an engraved plate and snaps through centre */
-.toggle { position: relative; width: 38px; height: 52px; border: 0; padding: 0; cursor: pointer; background: none; perspective: 90px; perspective-origin: 50% 50%; }
-.t-plate { position: absolute; inset: 0; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 3px 0 2px;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px), linear-gradient(160deg, #DAD6CC, #B6B1A5 50%, #CBC6BB);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(0, 0, 0, .25), 0 0 0 1px #7E796E, 0 2px 4px rgba(0, 0, 0, .3); }
-.t-word { font-size: 7px; letter-spacing: .12em; color: #5A564F; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
-.toggle.on .t-word:first-child { color: #B8352A; }
-.t-nut { position: absolute; left: 50%; top: 50%; width: 20px; height: 18px; margin: -9px 0 0 -10px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  background: conic-gradient(from 0deg, #F4F3EF 0 60deg, #B9B6AF 60deg 120deg, #77746E 120deg 180deg, #9C9992 180deg 240deg, #D8D6D0 240deg 300deg, #FFFFFF 300deg 360deg); }
-.t-nut::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFFFFF, #A3A09A 55%, #4E4B46); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3); }
-/* the shadow the lever drops on the plate, which moves with it */
-.t-shadow { position: absolute; left: 50%; top: 50%; width: 8px; height: 20px; margin-left: -1px; border-radius: 4px; background: rgba(0, 0, 0, .35); filter: blur(2px); transform-origin: 50% 0; transform: translate(2px, 2px) rotate(0deg) scaleY(.9); transition: transform .12s cubic-bezier(.4, 0, .3, 1.4); }
-.toggle.on .t-shadow { transform-origin: 50% 100%; transform: translate(2px, -18px) scaleY(.75); }
-.t-lever { position: absolute; left: 50%; top: 50%; width: 7px; height: 22px; margin: -22px 0 0 -3.5px; transform-origin: 50% 100%; transform-style: preserve-3d; border-radius: 3px 3px 2px 2px;
-  background: linear-gradient(90deg, #6E6B66, #FFFFFF 35%, #CFCCC5 55%, #5E5B56);
-  transform: rotateX(-128deg); transition: transform .12s cubic-bezier(.4, 0, .3, 1.5); }
-.toggle.on .t-lever { transform: rotateX(-52deg); }
-/* the rounded bat end, which faces the viewer at both throws */
-.t-tip { position: absolute; left: -1.5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #FFFFFF, #C9C6BF 45%, #6B6862); box-shadow: 0 1px 1px rgba(0, 0, 0, .4); }
+/* Panel toggle switch (drawn in ToggleSwitch.tsx). The levers fold in and out about the bushing. */
+.toggle { position: relative; width: 44px; height: 52px; border: 0; padding: 0; cursor: pointer; background: none; border-radius: 5px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+.tg { display: block; }
+.tg-lever { transform-box: view-box; transform-origin: 22px 26px; transition: transform .07s ease-in; transform: scaleY(0); }
+.toggle:not(.on) .tg-lever.down, .toggle.on .tg-lever.up { transform: scaleY(1); transition: transform .09s cubic-bezier(.3, 0, .4, 1.6) .07s; }
 
 /* Hero: an airport departures board in a painted steel housing */
 .hero { padding: 56px 0 88px; display: flex; flex-direction: column; gap: 36px; }
@@ -197,16 +183,21 @@ button { font: inherit; }
 .about-side { flex: 2 1 320px; display: flex; flex-direction: column; gap: 30px; }
 .hand { font-family: "Caveat", cursive; font-weight: 700; }
 .stack-title { margin: 0; font-size: 30px; transform: rotate(-2deg); }
-.notes { list-style: none; margin: 0; padding: 6px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 22px 16px; perspective: 700px; }
-.note { --lift: 0deg; --sway: 0deg; --curl: 0; position: relative; aspect-ratio: 1; transform: rotate(var(--tilt)); }
+.notes { list-style: none; margin: 0; padding: 6px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 22px 16px; }
+.note { --curl: 0; position: relative; aspect-ratio: 1; transform: rotate(var(--tilt)); perspective: 420px; perspective-origin: 50% 20%; }
 /* the strip of tape that holds the top edge */
 .note::before { content: ""; position: absolute; left: 50%; top: -8px; width: 46px; height: 16px; margin-left: -23px; z-index: 2; transform: rotate(calc(var(--tilt) * -1.4)); background: rgba(240, 236, 222, .62); box-shadow: 0 1px 1px rgba(0, 0, 0, .08); border-left: 1px dashed rgba(0, 0, 0, .06); border-right: 1px dashed rgba(0, 0, 0, .06); }
 /* the shadow on the wall grows as the loose edge lifts away from it */
 .note::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 2%; height: 30%; z-index: 0; border-radius: 50%; background: rgba(40, 30, 10, .35); filter: blur(calc(5px + var(--curl) * 8px)); transform: translateY(calc(var(--curl) * 10px)) scaleX(calc(1 - var(--curl) * .15)); opacity: calc(.55 + var(--curl) * .3); }
-.note-sheet { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px 12px;
-  transform-origin: 50% 0; transform: rotateX(var(--lift)) rotateZ(var(--sway)) skewX(calc(var(--sway) * .3));
-  background: linear-gradient(rgba(0, 0, 0, .05), transparent 16%), linear-gradient(180deg, transparent 70%, rgba(0, 0, 0, calc(.05 + var(--curl) * .12))), var(--paper);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .12); border-radius: 1px 1px 2px 14px / 1px 1px 2px 6px; }
+.note-sheet { position: absolute; inset: 0; z-index: 1; transform-style: preserve-3d; }
+.strip { position: absolute; left: 0; right: 0; overflow: hidden; transform-origin: 50% 0; backface-visibility: hidden; will-change: transform; }
+/* a hair of overlap so no seam shows between strips */
+.strip + .strip { margin-top: -.5px; }
+.strip-face { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 8px 12px;
+  background: linear-gradient(rgba(0, 0, 0, .05), transparent 16%), var(--paper); border-radius: 1px 1px 2px 14px / 1px 1px 2px 6px; }
+/* as a strip curls out it turns up toward the light from above and brightens */
+.strip-face::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, var(--light, 0)); pointer-events: none; }
+.strip.last .strip-face { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); }
 .note-mark { width: 64%; height: auto; overflow: visible; }
 .note-name { font-size: 21px; line-height: 1; text-align: center; transform: rotate(-2deg); }
 
@@ -263,6 +254,6 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .ticket-wrap, .knob-turn, .t-lever, .t-shadow, .key-cap { transition: none; }
+  .ticket-wrap, .knob-turn, .tg-lever, .key-cap { transition: none !important; }
   .chad { display: none; }
 }
