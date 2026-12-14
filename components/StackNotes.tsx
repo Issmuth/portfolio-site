@@ -76,9 +76,11 @@ export function StackNotes() {
         l.gust *= 0.78; l.side *= 0.78;
         l.lift += (l.gust - l.lift) * (l.gust > l.lift ? 0.55 : 0.2);
         l.lean += (l.side - l.lean) * (Math.abs(l.side) > Math.abs(l.lean) ? 0.5 : 0.2);
-        if (l.lift < 0.02 && l.gust < 0.02 && Math.abs(l.lean) < 0.02) { l.lift = 0; l.lean = 0; l.gust = 0; l.side = 0; }
-        else busy = true;
+        const still = l.lift < 0.02 && l.gust < 0.02 && Math.abs(l.lean) < 0.02;
+        if (still) { l.lift = 0; l.lean = 0; l.gust = 0; l.side = 0; } else busy = true;
         pose(i);
+        // at rest the note is drawn as one whole sheet, so no seams can show between strips
+        notes.current[i]?.classList.toggle("moving", !still);
       });
       if (busy) raf = requestAnimationFrame(step); else running = false;
     };
@@ -136,6 +138,9 @@ export function StackNotes() {
           >
             <span className="sr-only">{t}</span>
             <span className="note-sheet" aria-hidden="true">
+              <span className="note-flat">
+                <span className="strip-face" style={{ top: 0, height: "100%" }}><Face tool={t} /></span>
+              </span>
               {BANDS.slice(0, -1).map((b, k) => {
                 const h = BANDS[k + 1] - b;
                 return (
