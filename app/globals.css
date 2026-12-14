@@ -228,12 +228,19 @@ button { font: inherit; }
 @keyframes crt-roll { 0% { transform: translateY(-18%); } 100% { transform: none; } }
 @keyframes crt-flicker { 0%, 100% { opacity: 1; } 31% { opacity: .96; } 32% { opacity: 1; } 77% { opacity: .97; } 78% { opacity: 1; } }
 .screen-frame { position: absolute; left: 0; top: 0; width: 200%; height: 200%; border: 0; transform: scale(.5); transform-origin: 0 0; background: #fff; }
-.screen-text { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1.4cqw; padding: calc(4cqw + 1.6em) 5cqw 4cqw; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: none; overscroll-behavior: contain; color: inherit; text-decoration: none; font-size: clamp(11px, 3.4cqw, 17px); line-height: 1.45; }
+.screen-ui { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3cqw 5cqw 2.6cqw; font-size: clamp(11px, 3.4cqw, 17px); line-height: 1.45; }
+.screen-bar { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; white-space: nowrap; overflow: hidden; }
+.screen-bar.top { padding-bottom: 1.2cqw; border-bottom: 1px dashed rgba(255, 176, 64, .28); }
+.screen-bar.bot { justify-content: flex-end; padding-top: 1.2cqw; border-top: 1px dashed rgba(255, 176, 64, .28); font-size: clamp(10px, 2.6cqw, 14px); }
+.bar-tag { font-size: .8em; letter-spacing: .14em; opacity: .6; }
+.bar-hint { opacity: .6; text-overflow: ellipsis; overflow: hidden; }
+.screen-text { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.4cqw; padding: 1.8cqw 0; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: none; overscroll-behavior: contain; color: inherit; text-decoration: none; }
+.screen-text.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); }
 .screen-text:hover { color: inherit; }
 .screen-text:focus-visible { outline: 2px solid currentColor; outline-offset: -10px; }
 .screen-text::-webkit-scrollbar { display: none; }
-.osd { position: absolute; right: 5cqw; top: 3cqw; z-index: 1; font-size: clamp(11px, 3.4cqw, 17px); font-weight: 700; font-size: 1.25em; letter-spacing: .08em; }
-.more { position: absolute; right: 5cqw; bottom: 3cqw; z-index: 1; font-size: clamp(10px, 2.6cqw, 14px); opacity: .8; animation: caret 1.6s steps(1) infinite; }
+.osd { font-weight: 700; font-size: 1.15em; letter-spacing: .08em; }
+.more { opacity: .85; animation: caret 1.6s steps(1) infinite; }
 .osd-of { opacity: .55; font-weight: 400; }
 .cmd { min-height: 1.45em; word-break: break-all; }
 .caret { display: inline-block; width: .6em; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: currentColor; box-shadow: 0 0 6px rgba(255, 166, 50, .6); }
@@ -246,7 +253,6 @@ button { font: inherit; }
 .tv-kind { margin-top: -4px; font-size: .9em; opacity: .85; }
 .tv-award { color: #FFE2A8; }
 .tv-stack { opacity: .8; }
-.tv-hint { opacity: .7; animation: caret 2.4s steps(1) infinite; }
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; pointer-events: none; transition: opacity .08s; }
 .snow.show { opacity: .8; }
 /* scan lines and the glow and curve of the glass */
@@ -309,9 +315,20 @@ button { font: inherit; }
 .cradle { position: absolute; left: 0; top: 0; width: 74px; height: 214px; z-index: 0; border-radius: 14px;
   background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, rgba(0, 0, 0, .03) 1px 2px, transparent 2px 3px), linear-gradient(165deg, #D9D5CB, #B5B0A4 50%, #C9C4B9);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(0, 0, 0, .18), 0 0 0 1px #8A8579, 0 16px 26px -16px rgba(0, 0, 0, .55); }
-.cradle-hook { position: absolute; left: 50%; width: 30px; height: 9px; margin-left: -15px; border-radius: 3px; background: linear-gradient(#2E2C29, #141312); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 1px 0 rgba(255, 255, 255, .5); }
-.cradle-hook.top { top: 56px; } .cradle-hook.bot { top: 150px; }
-.cradle-label { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 8px; color: #55514A; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.cradle-screw { position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #F4F1E8, #9C978B 70%); box-shadow: 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 1px rgba(0, 0, 0, .25); }
+.cradle-screw::after { content: ""; position: absolute; left: 1.5px; right: 1.5px; top: 4px; height: 1px; background: rgba(60, 55, 45, .6); transform: rotate(35deg); }
+.cradle-screw.top { top: 4px; }
+/* a shallow moulded recess the handset sits in */
+.cradle-well { position: absolute; left: 6px; right: 6px; top: 16px; bottom: 22px; border-radius: 26px / 30px; background: linear-gradient(165deg, #C2BDB1, #D3CFC4); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .22), inset 0 -1px 0 rgba(255, 255, 255, .5), 0 1px 0 rgba(255, 255, 255, .6); }
+/* the hookswitch plunger: pressed in under the handset, it springs out when you lift it */
+.hookswitch { position: absolute; left: 50%; top: 52px; width: 12px; height: 16px; margin-left: -6px; border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #8E8A80, #EEEAE0 40%, #A8A397); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); transform: translateY(5px) scaleY(.45); transform-origin: 50% 100%; transition: transform .12s cubic-bezier(.3, 1.6, .5, 1); }
+.cradle.lifted .hookswitch { transform: none; }
+/* two forks that catch the earpiece bell either side of the handle */
+.cradle-fork { position: absolute; top: 60px; width: 13px; height: 16px; border-radius: 3px 3px 6px 6px; background: linear-gradient(#2E2C29, #121110); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 3px 4px -1px rgba(0, 0, 0, .45); }
+.cradle-fork.left { left: 13px; transform: skewX(8deg); } .cradle-fork.right { right: 13px; transform: skewX(-8deg); }
+/* a curved lip under the mouthpiece */
+.cradle-ledge { position: absolute; left: 4px; right: 4px; top: 189px; height: 9px; border-radius: 2px 2px 12px 12px / 2px 2px 8px 8px; background: linear-gradient(#2E2C29, #121110); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 4px 5px -2px rgba(0, 0, 0, .45); }
+.cradle-label { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 8px; color: #55514A; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
 .cord { position: absolute; z-index: 1; pointer-events: none; }
 .handset { position: absolute; left: 0; top: 0; z-index: 2; width: 58px; height: 184px; cursor: grab; touch-action: none; transform-origin: 50% 8%; filter: drop-shadow(0 6px 5px rgba(30, 20, 5, .35)); -webkit-tap-highlight-color: transparent; }
 .handset svg { display: block; }
@@ -378,5 +395,5 @@ button { font: inherit; }
   .ticket-wrap, .knob-turn, .sl-thumb, .key-cap, .nav { transition: none !important; }
   .chad { display: none; }
   .crt .screen-image, .crt.on .screen-image, .crt.off.spent .screen-image { animation: none !important; }
-  .tb-btn-face, .power-cap { transition: none !important; }
+  .tb-btn-face, .power-cap, .hookswitch { transition: none !important; }
 }

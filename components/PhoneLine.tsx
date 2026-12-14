@@ -6,6 +6,11 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 
 /** Handset size in CSS pixels; the cord leaves from the middle of its bottom end. */
 const HW = 58, HH = 184;
+/** The handset seen from the back, as it hangs on the wall: two domed bells joined by a waisted handle. */
+const HANDSET = "M29 2 C44 2 54 8 55 20 C56 32 48 42 41 52 C38 57 38 62 38 70 C37 84 37 100 38 114 C38 122 38 127 41 132 C48 142 56 150 55 164 C54 176 44 182 29 182 C14 182 4 176 3 164 C2 150 10 142 17 132 C20 127 20 122 20 114 C21 100 21 84 20 70 C20 62 20 57 17 52 C10 42 2 32 3 20 C4 8 14 2 29 2 Z";
+const HIGHLIGHT = "M10 13 C7 22 9 32 17 44 C21 50 23 58 23 70 C22.5 88 22.5 100 23 114 C23 124 21 132 16 140 C10 148 7 156 8 166";
+const RIM = "M51 30 C49 38 44 46 37 55 C35 62 35 70 35 80 M35 104 C35 116 35 124 38 132 C44 140 50 148 51 158";
+
 /** Room around the rig that the cord and handset may swing into. */
 const M = 220;
 const TURNS = 24, COIL_R = 6.5;
@@ -146,7 +151,7 @@ export function PhoneLine({ rigRef, panelRef }: { rigRef: RefObject<HTMLDivEleme
       }
       draw();
       const off = Math.hypot(s.p.x - s.rest.x, s.p.y - s.rest.y);
-      if (s.away && !s.dragging && off < 4) { s.away = false; playRef.current("clunk"); }
+      if (s.away && !s.dragging && off < 4) { s.away = false; cradle.classList.remove("lifted"); playRef.current("clunk"); }
       const moving = s.dragging || off > 0.3 || Math.hypot(s.v.x, s.v.y) > 2 || Math.hypot(s.c.x - tg.x, s.c.y - tg.y) > 0.3 || Math.hypot(s.cv.x, s.cv.y) > 2;
       s.raf = moving ? requestAnimationFrame(tick) : 0;
     };
@@ -161,6 +166,7 @@ export function PhoneLine({ rigRef, panelRef }: { rigRef: RefObject<HTMLDivEleme
       s.grab = { x: e.clientX - r.left - s.p.x, y: e.clientY - r.top - s.p.y };
       lx = e.clientX; ly = e.clientY; lt = performance.now();
       hand.classList.add("held");
+      cradle.classList.add("lifted");
       playRef.current("dial");
       wake();
     };
@@ -186,6 +192,7 @@ export function PhoneLine({ rigRef, panelRef }: { rigRef: RefObject<HTMLDivEleme
       hand.classList.remove("held");
       if (performance.now() - lt > 80) s.v = { x: 0, y: 0 };
       if (Math.hypot(s.p.x - s.rest.x, s.p.y - s.rest.y) > 8) s.away = true;
+      if (!s.away) cradle.classList.remove("lifted");
       void lx; void ly;
       wake();
     };
@@ -210,37 +217,64 @@ export function PhoneLine({ rigRef, panelRef }: { rigRef: RefObject<HTMLDivEleme
   return (
     <>
       <div className="cradle" ref={cradleRef} aria-hidden="true">
-        <span className="cradle-hook top" /><span className="cradle-hook bot" />
+        <span className="cradle-screw top" />
+        <span className="cradle-well" />
+        <span className="hookswitch" />
+        <span className="cradle-fork left" /><span className="cradle-fork right" />
+        <span className="cradle-ledge" />
         <span className="cradle-label plex">Line 1</span>
       </div>
       <canvas className="cord" ref={canvasRef} style={{ left: -M, top: -M }} aria-hidden="true" />
       <div className="handset" ref={handRef} aria-hidden="true" title="Pick up the phone">
         <svg viewBox={`0 0 ${HW} ${HH}`} width={HW} height={HH}>
           <defs>
+            <clipPath id="hs-clip"><path d={HANDSET} /></clipPath>
+            {/* round in cross-section: lit from the upper left, a rim of light on the right */}
             <linearGradient id="hs-body" x1="0" x2="1">
-              <stop offset="0" stopColor="#4C4A45" />
-              <stop offset=".35" stopColor="#2E2C29" />
-              <stop offset=".8" stopColor="#1B1A18" />
-              <stop offset="1" stopColor="#2A2825" />
+              <stop offset="0" stopColor="#3B3934" />
+              <stop offset=".22" stopColor="#2A2825" />
+              <stop offset=".62" stopColor="#121110" />
+              <stop offset=".88" stopColor="#1A1917" />
+              <stop offset="1" stopColor="#3A3731" />
             </linearGradient>
-            <radialGradient id="hs-cup" cx=".35" cy=".3" r=".8">
-              <stop offset="0" stopColor="#5A5751" />
-              <stop offset=".6" stopColor="#262522" />
-              <stop offset="1" stopColor="#141312" />
+            <radialGradient id="hs-dome" cx=".38" cy=".36" r=".62">
+              <stop offset="0" stopColor="#fff" stopOpacity=".2" />
+              <stop offset=".5" stopColor="#fff" stopOpacity=".05" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </radialGradient>
+            <linearGradient id="hs-floor" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".45" />
+            </linearGradient>
+            <filter id="hs-soft" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="1.4" /></filter>
+            <filter id="hs-softer" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="3" /></filter>
           </defs>
-          {/* grip */}
-          <path d="M19 34 C16 70 17 114 19 150 L39 150 C41 114 42 70 39 34 Z" fill="url(#hs-body)" />
-          <path d="M22 40 C20 74 21 110 22 144" stroke="rgba(255,255,255,.18)" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-          {/* earpiece and mouthpiece cups */}
-          <rect x="3" y="3" width="52" height="40" rx="17" fill="url(#hs-cup)" />
-          <rect x="3" y="141" width="52" height="40" rx="17" fill="url(#hs-cup)" />
-          <g fill="#0B0B0A" opacity=".75">
-            {[[21, 17], [29, 17], [37, 17], [25, 24], [33, 24], [21, 31], [29, 31], [37, 31]].map(([x, y]) => <circle key={`e${x}${y}`} cx={x} cy={y - 1} r="1.6" />)}
-            {[[21, 155], [29, 155], [37, 155], [25, 162], [33, 162], [21, 169], [29, 169], [37, 169]].map(([x, y]) => <circle key={`m${x}${y}`} cx={x} cy={y} r="1.6" />)}
+          <path d={HANDSET} fill="url(#hs-body)" />
+          <g clipPath="url(#hs-clip)">
+            {/* the two bells are domed */}
+            <ellipse cx="27" cy="24" rx="28" ry="24" fill="url(#hs-dome)" />
+            <ellipse cx="27" cy="160" rx="28" ry="24" fill="url(#hs-dome)" />
+            {/* shade where each bell turns down into the handle */}
+            <path d="M0 40 C14 54 44 54 58 40 L58 62 L0 62 Z" fill="#000" opacity=".28" filter="url(#hs-softer)" />
+            <path d="M0 124 C14 128 44 128 58 124 L58 136 C44 142 14 142 0 136 Z" fill="#fff" opacity=".05" filter="url(#hs-softer)" />
+            <rect x="0" y="150" width="58" height="34" fill="url(#hs-floor)" />
+            {/* glossy streak down the lit side, and a thin rim of light on the shadow side */}
+            <path d={HIGHLIGHT} stroke="#fff" strokeOpacity=".42" strokeWidth="3" fill="none" strokeLinecap="round" filter="url(#hs-soft)" />
+            <path d={HIGHLIGHT} stroke="#fff" strokeOpacity=".55" strokeWidth=".9" fill="none" strokeLinecap="round" />
+            <path d={RIM} stroke="#E9DFC9" strokeOpacity=".22" strokeWidth="1.6" fill="none" strokeLinecap="round" filter="url(#hs-soft)" />
+            {/* a hot spot on each bell from the window */}
+            <ellipse cx="17" cy="14" rx="6" ry="3.2" fill="#fff" opacity=".35" transform="rotate(-28 17 14)" filter="url(#hs-soft)" />
+            <ellipse cx="16" cy="152" rx="5" ry="2.6" fill="#fff" opacity=".22" transform="rotate(-32 16 152)" filter="url(#hs-soft)" />
+            {/* mould parting line down the spine */}
+            <path d="M29 6 L29 178" stroke="#000" strokeOpacity=".35" strokeWidth=".6" />
+            <path d="M29.7 8 L29.7 176" stroke="#fff" strokeOpacity=".06" strokeWidth=".5" />
           </g>
-          <path d="M9 9 C14 5 26 4 34 5" stroke="rgba(255,255,255,.22)" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M9 147 C14 143 26 142 34 143" stroke="rgba(255,255,255,.2)" strokeWidth="2" fill="none" strokeLinecap="round" />
+          {/* the screw-on caps show as a lip at the very ends */}
+          <path d="M8 8 C16 3 42 3 50 8" stroke="#000" strokeOpacity=".5" strokeWidth="1" fill="none" />
+          <path d="M8 176 C16 181 42 181 50 176" stroke="#000" strokeOpacity=".5" strokeWidth="1" fill="none" />
+          {/* rubber strain relief where the cord goes in */}
+          <rect x="24.5" y="176" width="9" height="8" rx="2" fill="#151412" />
+          <path d="M25 178.5 H33 M25 181 H33" stroke="#38352F" strokeWidth=".8" />
         </svg>
       </div>
     </>

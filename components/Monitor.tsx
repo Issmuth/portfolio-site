@@ -155,19 +155,27 @@ export function Monitor() {
                       <iframe className="screen-frame" src={p.demo} title={`${p.name} live demo`} loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />
                     )}
                     {!live && (
-                      <a className="screen-text courier" ref={textRef} onScroll={measure} href={link} target="_blank" rel="noopener noreferrer" tabIndex={on ? 0 : -1} aria-label={`Open ${p.name}`}>
-                        <span className="cmd">{cmd.slice(0, typed)}<span className={`caret${typed >= cmd.length ? " blink" : ""}`} /></span>
-                        <span className={`reveal${typed >= cmd.length ? " shown" : ""}`}>
-                          <span className="tv-name cond">{p.name}</span>
-                          <span className="tv-kind">{p.kind.toUpperCase()}{p.stamp ? <span className="tv-award"> ★ {p.stamp.toUpperCase()}</span> : null}</span>
-                          <span className="tv-what">{p.what}</span>
-                          <span className="tv-stack">[ {p.stack.toUpperCase()} ]</span>
-                          <span className="tv-hint">&gt; Roll sideways for the next one, or press OPEN</span>
-                        </span>
-                      </a>
+                      <div className="screen-ui courier">
+                        <div className="screen-bar top" aria-hidden="true">
+                          <span className="bar-tag">ISSMUTH TV</span>
+                          <span className="osd">CH {String(ch + 1).padStart(2, "0")}<span className="osd-of"> / {String(channels.length).padStart(2, "0")}</span></span>
+                        </div>
+                        <a className={`screen-text${more ? " has-more" : ""}`} ref={textRef} onScroll={measure} href={link} target="_blank" rel="noopener noreferrer" tabIndex={on ? 0 : -1} aria-label={`Open ${p.name}`}>
+                          <span className="cmd">{cmd.slice(0, typed)}<span className={`caret${typed >= cmd.length ? " blink" : ""}`} /></span>
+                          <span className={`reveal${typed >= cmd.length ? " shown" : ""}`}>
+                            <span className="tv-name cond">{p.name}</span>
+                            <span className="tv-kind">{p.kind.toUpperCase()}{p.stamp ? <span className="tv-award"> ★ {p.stamp.toUpperCase()}</span> : null}</span>
+                            <span className="tv-what">{p.what}</span>
+                            <span className="tv-stack">[ {p.stack.toUpperCase()} ]</span>
+                          </span>
+                        </a>
+                        <div className="screen-bar bot" aria-hidden="true">
+                          {more
+                            ? <span className="more">▼ Roll down for more</span>
+                            : <span className="bar-hint">◀ ▶ Roll sideways · OPEN to visit</span>}
+                        </div>
+                      </div>
                     )}
-                    {!live && <span className="osd courier" aria-hidden="true">CH {String(ch + 1).padStart(2, "0")}<span className="osd-of"> / {String(channels.length).padStart(2, "0")}</span></span>}
-                    {!live && more && <span className="more courier" aria-hidden="true">▼ Roll down for more</span>}
                   </div>
                   <canvas className={`snow${tuning || warming ? " show" : ""}`} ref={noiseRef} width={160} height={120} aria-hidden="true" />
                   <span className="scan" aria-hidden="true" />
