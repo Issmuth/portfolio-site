@@ -20,8 +20,14 @@ export function Nav() {
             <a href="#hi">Say hi</a>
           </div>
           <div className="sound">
-            <button type="button" role="switch" aria-checked={enabled} aria-label="Sound" className="toggle" onClick={toggle}>
-              <span className="lever" style={{ transform: `rotate(${enabled ? -28 : 28}deg)` }} />
+            <button type="button" role="switch" aria-checked={enabled} aria-label="Sound" className={`toggle${enabled ? " on" : ""}`} onClick={toggle}>
+              <span className="t-plate" aria-hidden="true">
+                <span className="t-word plex">On</span>
+                <span className="t-word plex">Off</span>
+              </span>
+              <span className="t-nut" aria-hidden="true" />
+              <span className="t-shadow" aria-hidden="true" />
+              <span className="t-lever" aria-hidden="true"><span className="t-tip" /></span>
             </button>
             <span className="sound-label plex">
               Sound<br />

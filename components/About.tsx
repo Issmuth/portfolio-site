@@ -1,7 +1,5 @@
-import { about, openTo, site, timeline, tools } from "@/lib/content";
-
-const TAPES = ["#1C1B19", "#1C1B19", "#B3261E", "#1C1B19", "#2F4E8C", "#1C1B19", "#1C1B19", "#B3261E", "#1C1B19"];
-const TILTS = [-1.5, 1, -0.5, 2, -1, 0.5, -2, 1.5, -0.8];
+import { about, openTo, site, timeline } from "@/lib/content";
+import { StackNotes } from "./StackNotes";
 
 export function About() {
   return (
@@ -15,11 +13,7 @@ export function About() {
         <p>{openTo}</p>
       </div>
       <div className="about-side">
-        <ul className="dymos" aria-label="Tools I use">
-          {tools.map((t, i) => (
-            <li key={t} className="dymo" style={{ background: TAPES[i % TAPES.length], transform: `rotate(${TILTS[i % TILTS.length]}deg)` }}>{t}</li>
-          ))}
-        </ul>
+        <StackNotes />
       </div>
     </section>
   );
